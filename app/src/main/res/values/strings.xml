@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">Gully Score</string>
+    <string name="go_back">Go Back</string>
+    <string name="new_match">New Match</string>
+    <string name="create_new_match_content_description">Create new match</string>
+
+    <string name="host">Host</string>
+    <string name="visitor">Visitor</string>
+    <string name="versus">VS</string>
+    <string name="players_count">Players / team</string>
+    <string name="overs_count">Total overs</string>
+    <string name="teams">Teams</string>
+    <string name="teams_content_description">Teams Icon</string>
+    <string name="format_and_overs">Format &amp; overs</string>
+    <string name="format_and_overs_content_description">Format &amp; overs icon</string>
+    <string name="toss">Toss</string>
+    <string name="toss_content_description">Toss icon</string>
+    <string name="conditions">Conditions</string>
+    <string name="conditions_content_description">Conditions icon</string>
+    <string name="allow_last_player_to_bat">Allow last player to bat</string>
+    <string name="add_extra_runs_for_wide_no_ball">Add extra runs for wides &amp; no-balls</string>
+    <string name="toss_result">won the toss</string>
+    <string name="tossing">The coin is up in the air...</string>
+    <string name="bat_first">Bat first</string>
+    <string name="bowl_first">Bowl first</string>
+
+    <string name="host_team_validation_message">Host name is required</string>
+    <string name="visitor_team_validation_message">Visitor name is required</string>
+    <string name="players_count_validation_message">Players must be between 2 and 99</string>
+    <string name="overs_count_validation_message">Overs must be between 1 and 99</string>
+</resources>
