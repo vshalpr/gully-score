@@ -26,7 +26,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import com.example.gullyscore.components.TossBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -36,7 +35,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,22 +46,42 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gullyscore.R
+import com.example.gullyscore.components.TossBottomSheet
+import com.example.gullyscore.data.local.MatchEntity
+import com.example.gullyscore.data.local.TossDecision
 import com.example.gullyscore.viewmodels.AddNewMatchFormViewModel
-import kotlinx.coroutines.launch
+import com.example.gullyscore.viewmodels.AppViewModelFactory
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddNewMatchFormScreen(
-    viewModel: AddNewMatchFormViewModel = viewModel(),
+    modifier: Modifier = Modifier,
+    viewModel: AddNewMatchFormViewModel = viewModel(factory = AppViewModelFactory.Factory),
     onBackPress: () -> Unit,
-    modifier: Modifier = Modifier
+    navigateToMatchDetails: (matchId: Long) -> Unit,
 ) {
     val state = viewModel.formState
     val errors = viewModel.errors
 
     val tossSheetState = rememberModalBottomSheetState()
-    val scope = rememberCoroutineScope()
     var showTossBottomSheet by remember { mutableStateOf(false) }
+
+    fun addMatch(tossWinner: String, tossDecision: TossDecision) {
+        viewModel.addMatch(
+            MatchEntity(
+                hostTeamName = state.hostTeamName,
+                visitorTeamName = state.visitorTeamName,
+                playersPerTeam = state.playersPerTeam.toInt(),
+                overs = state.overs.toInt(),
+                allowLastPlayerToBat = state.allowLastPlayerToBat,
+                extraRunsForWidesAndNoBalls = state.extraRunsForWidesAndNoBalls,
+                tossWinner = tossWinner,
+                tossDecision = tossDecision
+            )
+        ) { id ->
+            navigateToMatchDetails(id)
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -88,7 +106,9 @@ fun AddNewMatchFormScreen(
         bottomBar = {
             Button(
                 onClick = {
-                    viewModel.addNewMatch()
+                    if (!viewModel.validate()) {
+                        return@Button
+                    }
                     showTossBottomSheet = true
                 },
                 modifier = Modifier
@@ -146,15 +166,15 @@ fun AddNewMatchFormScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedTextField(
-                        value = state.teamA,
-                        onValueChange = viewModel::updateTeamA,
+                        value = state.hostTeamName,
+                        onValueChange = viewModel::updateHostTeamName,
                         label = {
                             Text(stringResource(R.string.host))
                         },
                         maxLines = 1,
-                        isError = errors.teamA != null,
+                        isError = errors.hostTeamName != null,
                         supportingText = {
-                            errors.teamA?.let { error ->
+                            errors.hostTeamName?.let { error ->
                                 Text(stringResource(error), color = MaterialTheme.colorScheme.error)
                             }
                         },
@@ -181,15 +201,15 @@ fun AddNewMatchFormScreen(
                     }
 
                     OutlinedTextField(
-                        value = state.teamB,
-                        onValueChange = viewModel::updateTeamB,
+                        value = state.visitorTeamName,
+                        onValueChange = viewModel::updateVisitorTeamName,
                         label = {
                             Text(stringResource(R.string.visitor))
                         },
                         maxLines = 1,
-                        isError = errors.teamB != null,
+                        isError = errors.visitorTeamName != null,
                         supportingText = {
-                            errors.teamB?.let { error ->
+                            errors.visitorTeamName?.let { error ->
                                 Text(stringResource(error), color = MaterialTheme.colorScheme.error)
                             }
                         },
@@ -228,8 +248,8 @@ fun AddNewMatchFormScreen(
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     OutlinedTextField(
-                        value = state.playerCountPerTeam,
-                        onValueChange = viewModel::updatePlayersCount,
+                        value = state.playersPerTeam,
+                        onValueChange = viewModel::updatePlayersPerTeam,
                         label = {
                             Text(stringResource(R.string.players_count))
                         },
@@ -237,9 +257,9 @@ fun AddNewMatchFormScreen(
                             keyboardType = KeyboardType.Number
                         ),
                         maxLines = 1,
-                        isError = errors.playerCountPerTeam != null,
+                        isError = errors.playersPerTeam != null,
                         supportingText = {
-                            errors.playerCountPerTeam?.let { error ->
+                            errors.playersPerTeam?.let { error ->
                                 Text(stringResource(error), color = MaterialTheme.colorScheme.error)
                             }
                         },
@@ -322,14 +342,14 @@ fun AddNewMatchFormScreen(
                     },
                     trailingContent = {
                         Checkbox(
-                            checked = state.extraRunsForWideNoBall,
+                            checked = state.extraRunsForWidesAndNoBalls,
                             onCheckedChange = null
                         )
                     },
                     modifier = Modifier
                         .toggleable(
-                            value = state.extraRunsForWideNoBall,
-                            onValueChange = viewModel::setExtraRunsForWideNoBall
+                            value = state.extraRunsForWidesAndNoBalls,
+                            onValueChange = viewModel::setExtraRunsForWidesAndNoBalls
                         )
                         .height(48.dp)
                 )
@@ -337,18 +357,14 @@ fun AddNewMatchFormScreen(
 
             if (showTossBottomSheet) {
                 TossBottomSheet(
-                    teamA = state.teamA,
-                    teamB = state.teamB,
+                    hostTeamName = state.hostTeamName,
+                    visitorTeamName = state.visitorTeamName,
                     sheetState = tossSheetState,
                     onDismissRequest = {
                         showTossBottomSheet = false
                     },
-                    onHideClick = {
-                        scope.launch { tossSheetState.hide() }.invokeOnCompletion {
-                            if (!tossSheetState.isVisible) {
-                                showTossBottomSheet = false
-                            }
-                        }
+                    addMatch = { tossWinner, tossDecision ->
+                        addMatch(tossWinner, tossDecision)
                     }
                 )
             }

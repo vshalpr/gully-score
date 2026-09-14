@@ -5,13 +5,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 class MatchDetailsViewModel(
-    private val match: String
+    private val matchId: Long
 ): ViewModel() {
-    private val _state = MutableStateFlow(MatchDetailsState(match))
+    private val _state = MutableStateFlow(MatchDetailsState(matchId))
 
     val state = _state.asStateFlow()
 }
 
 data class MatchDetailsState(
-    val match: String
+    val matchId: Long
 )

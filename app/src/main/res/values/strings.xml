@@ -2,6 +2,8 @@
     <string name="app_name">Gully Score</string>
     <string name="go_back">Go Back</string>
     <string name="new_match">New Match</string>
+    <string name="no_matches">No matches yet</string>
+    <string name="get_started">Create your first match to get started.</string>
     <string name="create_new_match_content_description">Create new match</string>
 
     <string name="host">Host</string>
@@ -20,7 +22,7 @@
     <string name="allow_last_player_to_bat">Allow last player to bat</string>
     <string name="add_extra_runs_for_wide_no_ball">Add extra runs for wides &amp; no-balls</string>
     <string name="toss_result">won the toss</string>
-    <string name="tossing">The coin is up in the air...</string>
+    <string name="tossing">The coin is up in the air…</string>
     <string name="bat_first">Bat first</string>
     <string name="bowl_first">Bowl first</string>
 

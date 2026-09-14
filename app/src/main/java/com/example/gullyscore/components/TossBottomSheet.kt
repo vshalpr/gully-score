@@ -24,16 +24,16 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.gullyscore.R
+import com.example.gullyscore.data.local.TossDecision
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TossBottomSheet(
-    teamA: String,
-    teamB: String,
+    hostTeamName: String,
+    visitorTeamName: String,
     sheetState: SheetState,
     onDismissRequest: () -> Unit,
-    onHideClick: () -> Unit,
-    modifier: Modifier = Modifier
+    addMatch: (tossWinner: String, tossDecision: TossDecision) -> Unit,
 ) {
     var showWinner by remember { mutableStateOf(false) }
     var winner by remember { mutableStateOf<String?>(null) }
@@ -56,8 +56,8 @@ fun TossBottomSheet(
             Spacer(modifier = Modifier.height(48.dp))
 
             CoinTossAnimation(
-                teamA = teamA,
-                teamB = teamB,
+                hostTeamName = hostTeamName,
+                visitorTeamName = visitorTeamName,
                 onTossComplete = { result ->
                     winner = result
                     showWinner = true
@@ -82,7 +82,10 @@ fun TossBottomSheet(
 
             Button(
                 enabled = showWinner,
-                onClick = {},
+                onClick = {
+                    winner?.let { addMatch(it, TossDecision.BAT_FIRST) }
+                    onDismissRequest()
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(
@@ -95,7 +98,10 @@ fun TossBottomSheet(
 
             Button(
                 enabled = showWinner,
-                onClick = {},
+                onClick = {
+                    winner?.let { addMatch(it, TossDecision.BOWL_FIRST) }
+                    onDismissRequest()
+                },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(

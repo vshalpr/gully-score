@@ -11,9 +11,9 @@ import com.example.gullyscore.viewmodels.MatchDetailsViewModel
 
 @Composable
 fun MatchDetailsScreen(
-    match: String,
+    matchId: Long,
     viewModel: MatchDetailsViewModel = viewModel {
-        MatchDetailsViewModel(match)
+        MatchDetailsViewModel(matchId)
     },
     modifier: Modifier = Modifier
 ) {
@@ -22,6 +22,6 @@ fun MatchDetailsScreen(
             .fillMaxSize(),
         contentAlignment = Alignment.Center
     ) {
-        Text(match)
+        Text(matchId.toString())
     }
 }

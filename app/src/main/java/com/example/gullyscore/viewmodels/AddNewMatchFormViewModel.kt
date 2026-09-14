@@ -1,49 +1,56 @@
 package com.example.gullyscore.viewmodels
 
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.gullyscore.R
+import com.example.gullyscore.data.local.MatchEntity
+import com.example.gullyscore.data.repository.MatchRepository
+import kotlinx.coroutines.launch
 
 data class NewMatchFormState(
-    val teamA: String = "Team A",
-    val teamB: String = "Team B",
-    val playerCountPerTeam: String = "11",
+    val hostTeamName: String = "Team A",
+    val visitorTeamName: String = "Team B",
+    val playersPerTeam: String = "11",
     val overs: String = "6",
     val allowLastPlayerToBat: Boolean = true,
-    val extraRunsForWideNoBall: Boolean = true,
+    val extraRunsForWidesAndNoBalls: Boolean = true,
 )
 
 data class NewMatchFormErrors(
-    val teamA: Int? = null,
-    val teamB: Int? = null,
-    val playerCountPerTeam: Int? = null,
+    val hostTeamName: Int? = null,
+    val visitorTeamName: Int? = null,
+    val playersPerTeam: Int? = null,
     val overs: Int? = null,
 )
 
-class AddNewMatchFormViewModel: ViewModel() {
+class AddNewMatchFormViewModel(
+    private val matchRepository: MatchRepository
+) : ViewModel() {
     var formState by mutableStateOf(NewMatchFormState())
         private set
 
     var errors by mutableStateOf(NewMatchFormErrors())
         private set
 
-    fun updateTeamA(value: String) {
+    fun updateHostTeamName(value: String) {
         formState = formState.copy(
-            teamA = value
+            hostTeamName = value
         )
     }
 
-    fun updateTeamB(value: String) {
+    fun updateVisitorTeamName(value: String) {
         formState = formState.copy(
-            teamB = value
+            visitorTeamName = value
         )
     }
 
-    fun updatePlayersCount(value: String) {
+    fun updatePlayersPerTeam(value: String) {
         formState = formState.copy(
-            playerCountPerTeam = value
+            playersPerTeam = value
         )
     }
 
@@ -59,30 +66,30 @@ class AddNewMatchFormViewModel: ViewModel() {
         )
     }
 
-    fun setExtraRunsForWideNoBall(value: Boolean) {
+    fun setExtraRunsForWidesAndNoBalls(value: Boolean) {
         formState = formState.copy(
-            extraRunsForWideNoBall = value
+            extraRunsForWidesAndNoBalls = value
         )
     }
 
     fun validate(): Boolean {
-        val playerCount = formState.playerCountPerTeam.toIntOrNull()
+        val playerCount = formState.playersPerTeam.toIntOrNull()
         val overs = formState.overs.toIntOrNull()
 
         val newErrors = NewMatchFormErrors(
-            teamA = if (formState.teamA.isBlank()) {
+            hostTeamName = if (formState.hostTeamName.isBlank()) {
                 R.string.host_team_validation_message
             } else {
                 null
             },
 
-            teamB = if (formState.teamB.isBlank()) {
+            visitorTeamName = if (formState.visitorTeamName.isBlank()) {
                 R.string.visitor_team_validation_message
             } else {
                 null
             },
 
-            playerCountPerTeam = if (playerCount !in 2..99) {
+            playersPerTeam = if (playerCount !in 2..99) {
                 R.string.players_count_validation_message
             } else {
                 null
@@ -100,11 +107,13 @@ class AddNewMatchFormViewModel: ViewModel() {
         return newErrors == NewMatchFormErrors()
     }
 
-    fun addNewMatch() {
-        if (!validate()) {
-            return
+    fun addMatch(
+        match: MatchEntity,
+        onSuccess: (Long) -> Unit
+        ) {
+        viewModelScope.launch {
+            val matchId = matchRepository.insertMatch(match)
+            onSuccess(matchId)
         }
-
-        println(formState.toString())
     }
 }

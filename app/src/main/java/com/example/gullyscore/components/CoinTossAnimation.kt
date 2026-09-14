@@ -19,22 +19,21 @@ import kotlin.random.Random
 
 @Composable
 fun CoinTossAnimation(
-    teamA: String,
-    teamB: String,
-    onTossComplete: (String) -> Unit,
-    modifier: Modifier = Modifier
+    hostTeamName: String,
+    visitorTeamName: String,
+    onTossComplete: (String) -> Unit
 ) {
     val scale = remember { Animatable(0.5f) }
-    var rotationXAxis = remember { Animatable(0f) }
+    val rotationXAxis = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
         scale.snapTo(0.5f)
         rotationXAxis.snapTo(0f)
 
         val winner = if (Random.nextBoolean()) {
-            teamA
+            hostTeamName
         } else {
-            teamB
+            visitorTeamName
         }
 
         launch {

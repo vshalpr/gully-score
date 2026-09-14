@@ -55,7 +55,7 @@ fun NavigationRoot(modifier: Modifier = Modifier) {
                 is Route.MatchDetails -> {
                     NavEntry(key) {
                         MatchDetailsScreen(
-                            match = key.match
+                            matchId = key.matchId
                         )
                     }
                 }
@@ -64,6 +64,12 @@ fun NavigationRoot(modifier: Modifier = Modifier) {
                         AddNewMatchFormScreen(
                             onBackPress = {
                                 backStack.removeLastOrNull()
+                            },
+                            navigateToMatchDetails = { matchId ->
+                                backStack.removeLastOrNull()
+                                backStack.add(
+                                    Route.MatchDetails(matchId)
+                                )
                             }
                         )
                     }

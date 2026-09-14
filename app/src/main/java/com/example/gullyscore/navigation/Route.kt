@@ -9,7 +9,7 @@ sealed interface Route: NavKey {
     data object MatchList: Route
 
     @Serializable
-    data class MatchDetails(val match: String): Route
+    data class MatchDetails(val matchId: Long): Route
 
     @Serializable
     data object AddNewMatchForm: Route
