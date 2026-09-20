@@ -12,5 +12,5 @@ sealed interface Route: NavKey {
     data class MatchDetails(val matchId: Long): Route
 
     @Serializable
-    data object AddNewMatchForm: Route
+    data class AddNewMatchForm(val matchId: Long?): Route
 }

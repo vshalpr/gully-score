@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -25,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -32,6 +34,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults.topAppBarColors
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +59,7 @@ import com.example.gullyscore.viewmodels.AppViewModelFactory
 @Composable
 fun AddNewMatchFormScreen(
     modifier: Modifier = Modifier,
+    matchId: Long? = null,
     viewModel: AddNewMatchFormViewModel = viewModel(factory = AppViewModelFactory.Factory),
     onBackPress: () -> Unit,
     navigateToMatchDetails: (matchId: Long) -> Unit,
@@ -65,6 +69,12 @@ fun AddNewMatchFormScreen(
 
     val tossSheetState = rememberModalBottomSheetState()
     var showTossBottomSheet by remember { mutableStateOf(false) }
+
+    LaunchedEffect(matchId) {
+        if (matchId != null) {
+            viewModel.prepareRematch(matchId)
+        }
+    }
 
     fun addMatch(tossWinner: String, tossDecision: TossDecision) {
         viewModel.addMatch(
@@ -104,28 +114,67 @@ fun AddNewMatchFormScreen(
             )
         },
         bottomBar = {
-            Button(
-                onClick = {
-                    if (!viewModel.validate()) {
-                        return@Button
-                    }
-                    showTossBottomSheet = true
-                },
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Icon(
-                    painterResource(id = R.drawable.rounded_toll),
-                    contentDescription = stringResource(R.string.toss_content_description),
-                    tint = MaterialTheme.colorScheme.onPrimary
-                )
+                if (state.isRematch && state.previousWinnerName != null) {
+                    OutlinedButton (
+                        onClick = {
+                            if (!viewModel.validate()) {
+                                return@OutlinedButton
+                            }
+                            showTossBottomSheet = true
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .navigationBarsPadding()
+                    ) {
+                        TossButtonContent()
+                    }
+                } else {
+                    Button(
+                        onClick = {
+                            if (!viewModel.validate()) {
+                                return@Button
+                            }
+                            showTossBottomSheet = true
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .navigationBarsPadding()
+                    ) {
+                        TossButtonContent()
+                    }
+                }
 
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.toss),
-                )
+                if (state.isRematch && state.previousWinnerName != null) {
+                    Button(
+                        onClick = {
+                            if (viewModel.validate()) {
+                                addMatch(state.previousWinnerName, TossDecision.BAT_FIRST)
+                            }
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .navigationBarsPadding()
+                    ) {
+                        Icon(
+                            painterResource(id = R.drawable.rounded_trophy),
+                            contentDescription = stringResource(R.string.winner_bats_content_description),
+                            tint = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.winner_bats),
+                        )
+                    }
+                }
             }
         }
     ) { innerPadding ->
@@ -331,7 +380,6 @@ fun AddNewMatchFormScreen(
                             value = state.allowLastPlayerToBat,
                             onValueChange = viewModel::setAllowLastPlayerToBat
                         )
-                        .height(48.dp)
                 )
 
                 ListItem(
@@ -351,7 +399,6 @@ fun AddNewMatchFormScreen(
                             value = state.extraRunsForWidesAndNoBalls,
                             onValueChange = viewModel::setExtraRunsForWidesAndNoBalls
                         )
-                        .height(48.dp)
                 )
             }
 
@@ -370,4 +417,21 @@ fun AddNewMatchFormScreen(
             }
         }
     }
+}
+
+@Composable
+private fun TossButtonContent() {
+    Icon(
+        painterResource(id = R.drawable.rounded_toll),
+        contentDescription = stringResource(
+            R.string.toss_content_description
+        ),
+        modifier = Modifier.size(20.dp)
+    )
+
+    Spacer(modifier = Modifier.width(8.dp))
+
+    Text(
+        text = stringResource(R.string.toss)
+    )
 }

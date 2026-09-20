@@ -1,6 +1,5 @@
 package com.example.gullyscore.viewmodels
 
-import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -8,16 +7,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gullyscore.R
 import com.example.gullyscore.data.local.MatchEntity
+import com.example.gullyscore.data.local.MatchResultType
+import com.example.gullyscore.data.local.MatchStatus
+import com.example.gullyscore.data.local.MatchWinner
 import com.example.gullyscore.data.repository.MatchRepository
 import kotlinx.coroutines.launch
 
 data class NewMatchFormState(
     val hostTeamName: String = "Team A",
     val visitorTeamName: String = "Team B",
-    val playersPerTeam: String = "11",
+    val playersPerTeam: String = "6",
     val overs: String = "6",
     val allowLastPlayerToBat: Boolean = true,
     val extraRunsForWidesAndNoBalls: Boolean = true,
+
+    val isRematch: Boolean = false,
+    val previousWinnerName: String? = null,
 )
 
 data class NewMatchFormErrors(
@@ -107,10 +112,41 @@ class AddNewMatchFormViewModel(
         return newErrors == NewMatchFormErrors()
     }
 
+    fun prepareRematch(id: Long) {
+        viewModelScope.launch {
+            val match = matchRepository.getMatchById(id)
+
+            match?.let {
+                val winner = if (it.status != MatchStatus.COMPLETED) {
+                    null
+                } else if (it.winner == MatchWinner.HOST) {
+                    it.hostTeamName
+                } else {
+                    it.visitorTeamName
+                }
+                formState = formState.copy(
+                    hostTeamName = it.hostTeamName,
+                    visitorTeamName = match.visitorTeamName,
+                    playersPerTeam = match.playersPerTeam.toString(),
+                    overs = match.overs.toString(),
+                    allowLastPlayerToBat = match.allowLastPlayerToBat,
+                    extraRunsForWidesAndNoBalls = match.extraRunsForWidesAndNoBalls,
+
+                    isRematch = true,
+                    previousWinnerName = if (it.resultType == MatchResultType.TIE || it.resultType == MatchResultType.NO_RESULT) {
+                        null
+                    } else {
+                        winner
+                    }
+                )
+            }
+        }
+    }
+
     fun addMatch(
         match: MatchEntity,
         onSuccess: (Long) -> Unit
-        ) {
+    ) {
         viewModelScope.launch {
             val matchId = matchRepository.insertMatch(match)
             onSuccess(matchId)

@@ -1,19 +1,17 @@
 package com.example.gullyscore.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -23,7 +21,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults.topAppBarColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -33,18 +33,35 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gullyscore.R
+import com.example.gullyscore.components.EmptyMatchList
+import com.example.gullyscore.components.ErrorView
+import com.example.gullyscore.components.MatchRow
 import com.example.gullyscore.viewmodels.AppViewModelFactory
+import com.example.gullyscore.viewmodels.MatchListUiState
 import com.example.gullyscore.viewmodels.MatchListViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MatchListScreen(
+    modifier: Modifier = Modifier,
     viewModel: MatchListViewModel = viewModel(factory = AppViewModelFactory.Factory),
     onMatchPress: (Long) -> Unit,
     onFABPress: () -> Unit,
-    modifier: Modifier = Modifier
+    onRematchPress: (Long) -> Unit,
 ) {
-    val matches by viewModel.matches.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    val isExpanded by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+        }
+    }
+
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    fun deleteMatch(matchId: Long) {
+        viewModel.deleteMatch(matchId)
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -53,79 +70,82 @@ fun MatchListScreen(
                     titleContentColor = MaterialTheme.colorScheme.onSurface
                 ),
                 title = {
-                    Text(stringResource(R.string.app_name))
+                    Text(
+                        text = stringResource(R.string.app_name),
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             )
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
+                expanded = isExpanded,
                 onClick = { onFABPress() },
                 icon = {
                     Icon(
                         painter = painterResource(R.drawable.rounded_add),
-                        contentDescription = stringResource(R.string.create_new_match_content_description)
+                        contentDescription = stringResource(R.string.create_new_match_content_description),
+                        modifier = Modifier.size(28.dp)
                     )
                 },
-                text = { Text(stringResource(R.string.new_match)) }
+                text = {
+                    Text(
+                        text = stringResource(R.string.new_match),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
             )
         }
     ) { innerPadding ->
-        if (matches.isEmpty()) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
+        when (val state = uiState) {
+            is MatchListUiState.Loading -> {
                 Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .background(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            shape = CircleShape
-                        )
-                        .size(56.dp)
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.rounded_sports_cricket),
-                        contentDescription = stringResource(R.string.no_matches),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(32.dp)
-                    )
+                    CircularProgressIndicator()
                 }
-
-                Spacer(Modifier.height(16.dp))
-
-                Text(
-                    text = stringResource(R.string.no_matches),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Medium
-                )
-
-                Spacer(Modifier.height(4.dp))
-
-                Text(
-                    text = stringResource(R.string.get_started),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.secondary
-                )
             }
-        } else {
-            LazyColumn(
-                modifier = modifier.padding(innerPadding),
-            ) {
-                items(matches) { match ->
-                    Text(
-                        text = match.id.toString(),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                onMatchPress(match.id)
+            is MatchListUiState.Success -> {
+                val matches = state.matches
+                if (matches.isEmpty()) {
+                    EmptyMatchList()
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        modifier = modifier
+                            .fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .padding(
+                                top = innerPadding.calculateTopPadding(),
+                                bottom = innerPadding.calculateBottomPadding(),
+                                start = 8.dp,
+                                end = 8.dp
+                            ),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        contentPadding = PaddingValues(bottom = 80.dp)
+                    ) {
+                        itemsIndexed(
+                            items = matches,
+                            key = { _, match ->
+                                match.id
                             }
-                            .padding(16.dp)
-                    )
+                        ) { index, match ->
+                            MatchRow(
+                                match = match,
+                                isFirst = index == 0,
+                                isLast = index == matches.lastIndex,
+                                onMatchPress = { onMatchPress(match.id) },
+                                onRematchPress = { onRematchPress(match.id) },
+                                onMatchDeletePress = { deleteMatch(match.id) }
+                            )
+                        }
+                    }
                 }
+            }
+            else -> {
+                ErrorView()
             }
         }
     }

@@ -6,6 +6,29 @@
     <string name="get_started">Create your first match to get started.</string>
     <string name="create_new_match_content_description">Create new match</string>
 
+    <string name="yet_to_bat">Yet to bat</string>
+    <string name="match_row_toss_result">won the toss and decided to</string>
+    <string name="bat">bat</string>
+    <string name="bowl">bowl</string>
+    <string name="match_won_by">%1$s won by %2$d %3$s</string>
+    <string name="match_tied">Match tied</string>
+    <string name="no_result">No result</string>
+    <string name="match_not_completed">Match not completed</string>
+    <string name="match_result_unavailable">Result unavailable</string>
+    <string name="runs">runs</string>
+    <string name="wickets">wickets</string>
+    <string name="rematch">Rematch</string>
+    <string name="scoreboard">Scoreboard</string>
+    <string name="resume">Resume</string>
+    <string name="rematch_content_description">Rematch icon</string>
+    <string name="scoreboard_content_description">Scoreboard icon</string>
+    <string name="resume_content_description">Resume icon</string>
+    <string name="delete_content_description">Delete icon</string>
+    <string name="delete_match_dialog_title">Delete this match?</string>
+    <string name="delete_match_dialog_text">You won’t be able to recover this match after deleting it.</string>
+    <string name="confirm">Confirm</string>
+    <string name="cancel">Cancel</string>
+
     <string name="host">Host</string>
     <string name="visitor">Visitor</string>
     <string name="versus">VS</string>
@@ -25,9 +48,15 @@
     <string name="tossing">The coin is up in the air…</string>
     <string name="bat_first">Bat first</string>
     <string name="bowl_first">Bowl first</string>
+    <string name="winner_bats">Winner bats</string>
+    <string name="winner_bats_content_description">Trophy icon</string>
 
     <string name="host_team_validation_message">Host name is required</string>
     <string name="visitor_team_validation_message">Visitor name is required</string>
     <string name="players_count_validation_message">Players must be between 2 and 99</string>
     <string name="overs_count_validation_message">Overs must be between 1 and 99</string>
+
+    <string name="error_title">Oh Snap!</string>
+    <string name="error_subtext">Something seem to have gone wrong</string>
+    <string name="error_content_description">Error icon</string>
 </resources>
