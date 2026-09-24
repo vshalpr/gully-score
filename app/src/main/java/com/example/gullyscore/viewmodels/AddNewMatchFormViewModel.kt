@@ -6,11 +6,14 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gullyscore.R
+import com.example.gullyscore.data.local.Innings
 import com.example.gullyscore.data.local.MatchEntity
 import com.example.gullyscore.data.local.MatchResultType
 import com.example.gullyscore.data.local.MatchStatus
-import com.example.gullyscore.data.local.MatchWinner
+import com.example.gullyscore.data.local.OverEntity
+import com.example.gullyscore.data.local.Team
 import com.example.gullyscore.data.repository.MatchRepository
+import com.example.gullyscore.data.repository.OverRepository
 import kotlinx.coroutines.launch
 
 data class NewMatchFormState(
@@ -33,7 +36,8 @@ data class NewMatchFormErrors(
 )
 
 class AddNewMatchFormViewModel(
-    private val matchRepository: MatchRepository
+    private val matchRepository: MatchRepository,
+    private val overRepository: OverRepository
 ) : ViewModel() {
     var formState by mutableStateOf(NewMatchFormState())
         private set
@@ -119,7 +123,7 @@ class AddNewMatchFormViewModel(
             match?.let {
                 val winner = if (it.status != MatchStatus.COMPLETED) {
                     null
-                } else if (it.winner == MatchWinner.HOST) {
+                } else if (it.winner == Team.HOST) {
                     it.hostTeamName
                 } else {
                     it.visitorTeamName
@@ -149,6 +153,15 @@ class AddNewMatchFormViewModel(
     ) {
         viewModelScope.launch {
             val matchId = matchRepository.insertMatch(match)
+
+            overRepository.insertOver(
+                OverEntity(
+                    matchId = matchId,
+                    innings = Innings.FIRST,
+                    overNumber = 1
+                )
+            )
+
             onSuccess(matchId)
         }
     }

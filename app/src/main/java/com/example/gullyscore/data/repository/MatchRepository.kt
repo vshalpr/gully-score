@@ -8,6 +8,10 @@ class MatchRepository (
 ) {
     fun getAllMatches() = matchDao.getAllMatches()
 
+    suspend fun updateMatch(match: MatchEntity) {
+        matchDao.updateMatch(match)
+    }
+
     suspend fun insertMatch(match: MatchEntity): Long {
         return matchDao.insertMatch(match)
     }

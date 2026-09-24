@@ -13,9 +13,14 @@ enum class MatchStatus {
     COMPLETED
 }
 
-enum class MatchWinner {
+enum class Team {
     HOST,
     VISITOR,
+}
+
+enum class Innings {
+    FIRST,
+    SECOND
 }
 
 enum class MatchResultType {
@@ -47,6 +52,7 @@ data class MatchEntity(
 
     // Match status
     val status: MatchStatus = MatchStatus.LIVE,
+    val currentInnings: Innings = Innings.FIRST,
 
     // Host team score
     val hostRuns: Int = 0,
@@ -59,7 +65,7 @@ data class MatchEntity(
     val visitorWickets: Int = 0,
 
     // Match result
-    val winner: MatchWinner? = null,
+    val winner: Team? = null,
     val resultMargin: Int? = null,
     val resultType: MatchResultType? = null,
 

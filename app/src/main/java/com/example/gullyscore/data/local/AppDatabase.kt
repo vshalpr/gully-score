@@ -6,13 +6,15 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [MatchEntity::class],
+    entities = [MatchEntity::class, OverEntity::class, DeliveryEntity::class],
     version = 1,
     exportSchema = false
 )
 abstract class AppDatabase: RoomDatabase() {
 
     abstract fun matchDao(): MatchDao
+    abstract fun overDao(): OverDao
+    abstract fun deliveryDao(): DeliveryDao
 
     companion object {
 

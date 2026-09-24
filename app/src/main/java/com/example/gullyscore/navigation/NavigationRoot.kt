@@ -58,7 +58,10 @@ fun NavigationRoot(modifier: Modifier = Modifier) {
                 is Route.MatchDetails -> {
                     NavEntry(key) {
                         MatchDetailsScreen(
-                            matchId = key.matchId
+                            matchId = key.matchId,
+                            onBackPress = {
+                                backStack.removeLastOrNull()
+                            },
                         )
                     }
                 }

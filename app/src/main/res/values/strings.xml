@@ -27,7 +27,14 @@
     <string name="delete_match_dialog_title">Delete this match?</string>
     <string name="delete_match_dialog_text">You won’t be able to recover this match after deleting it.</string>
     <string name="confirm">Confirm</string>
+    <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
+
+    <string name="crr">CRR</string>
+    <string name="tar">TAR</string>
+    <string name="req">REQ</string>
+    <string name="runs_needed_in_balls">%1$s need %2$d runs in %3$d balls</string>
+    <string name="current_over">Current over</string>
 
     <string name="host">Host</string>
     <string name="visitor">Visitor</string>
@@ -59,4 +66,14 @@
     <string name="error_title">Oh Snap!</string>
     <string name="error_subtext">Something seem to have gone wrong</string>
     <string name="error_content_description">Error icon</string>
+
+    <string name="dot">Dot</string>
+    <string name="wicket_short">W</string>
+    <string name="wide_short">WD</string>
+    <string name="no_ball_short">NB</string>
+    <string name="leg_bye_short">LB</string>
+    <string name="bye_short">B</string>
+    <string name="undo">Undo</string>
+    <string name="next_ball">Next Ball</string>
+    <string name="redo">Redo</string>
 </resources>

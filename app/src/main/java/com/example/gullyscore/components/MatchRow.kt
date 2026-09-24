@@ -42,10 +42,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gullyscore.R
 import com.example.gullyscore.data.local.MatchEntity
-import com.example.gullyscore.data.local.MatchResultType
 import com.example.gullyscore.data.local.MatchStatus
-import com.example.gullyscore.data.local.MatchWinner
 import com.example.gullyscore.data.local.TossDecision
+import com.example.gullyscore.utils.toFormattedOvers
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -162,7 +161,7 @@ fun MatchRow(
                                             openAlertDialog = false
                                         },
                                     ) {
-                                        Text(stringResource(R.string.confirm))
+                                        Text(stringResource(R.string.delete))
                                     }
                                 }
                             }
@@ -312,7 +311,7 @@ fun TeamScoreColumn(
             )
         } else {
             Text(
-                text = "$runs/$wickets ($ballsPlayed)",
+                text = "$runs/$wickets (${ballsPlayed.toFormattedOvers()})",
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium
             )
@@ -375,57 +374,4 @@ fun ScoreboardButton(
         Spacer(Modifier.width(8.dp))
         Text(stringResource(R.string.scoreboard))
     }
-}
-
-@Composable
-fun MatchResultText(
-    match: MatchEntity
-) {
-    val resultText = when {
-        match.resultType == null -> {
-            stringResource(R.string.match_not_completed)
-        }
-
-        match.resultType == MatchResultType.TIE -> {
-            stringResource(R.string.match_tied)
-        }
-
-        match.resultType == MatchResultType.NO_RESULT -> {
-            stringResource(R.string.no_result)
-        }
-
-        match.winner == null ||
-                match.resultMargin == null -> {
-            stringResource(R.string.match_result_unavailable)
-        }
-
-        else -> {
-            val winnerName = when (match.winner) {
-                MatchWinner.HOST -> match.hostTeamName
-                MatchWinner.VISITOR -> match.visitorTeamName
-            }
-
-            val marginType = when (match.resultType) {
-                MatchResultType.WON_BY_WICKETS ->
-                    stringResource(R.string.wickets)
-
-                MatchResultType.WON_BY_RUNS ->
-                    stringResource(R.string.runs)
-
-            }
-
-            stringResource(
-                R.string.match_won_by,
-                winnerName,
-                match.resultMargin,
-                marginType
-            )
-        }
-    }
-
-    Text(
-        text = resultText,
-        textAlign = TextAlign.Center,
-        style = MaterialTheme.typography.bodySmall
-    )
 }

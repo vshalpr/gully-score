@@ -13,7 +13,10 @@ object AppViewModelFactory {
         }
         initializer {
             val application = (this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as GullyScoreApp)
-            AddNewMatchFormViewModel(application.matchRepository)
+            AddNewMatchFormViewModel(
+                application.matchRepository,
+                application.overRepository
+            )
         }
     }
 }
