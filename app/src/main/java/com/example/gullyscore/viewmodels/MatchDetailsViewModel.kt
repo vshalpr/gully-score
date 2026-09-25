@@ -57,6 +57,20 @@ data class InningsData(
     val oversWithDeliveries: List<OverWithDeliveries> = emptyList()
 )
 
+data class OverCompleteState(
+    val completedOverNumber: Int,
+    val totalRuns: Int,
+    val totalWickets: Int
+)
+
+data class InningsCompleteState(
+    val teamName: String,
+    val runs: Int,
+    val wickets: Int,
+    val targetRuns: Int,
+    val chasingTeamName: String
+)
+
 class MatchDetailsViewModel(
     private val context: Context,
     private val matchId: Long,
@@ -74,6 +88,24 @@ class MatchDetailsViewModel(
 
     private val _currentOverDeliveries = MutableStateFlow<List<DeliveryEntity>?>(null)
     val currentOverDeliveries = _currentOverDeliveries.asStateFlow()
+
+    private val _showOverCompleteDialog = MutableStateFlow(false)
+    val showOverCompleteDialog: StateFlow<Boolean> = _showOverCompleteDialog.asStateFlow()
+
+    private val _overCompleteSummary = MutableStateFlow<OverCompleteState?>(null)
+    val overCompleteSummary: StateFlow<OverCompleteState?> = _overCompleteSummary.asStateFlow()
+
+    private val _showInningsCompleteDialog = MutableStateFlow(false)
+    val showInningsCompleteDialog: StateFlow<Boolean> = _showInningsCompleteDialog.asStateFlow()
+
+    private val _inningsCompleteSummary = MutableStateFlow<InningsCompleteState?>(null)
+    val inningsCompleteSummary: StateFlow<InningsCompleteState?> = _inningsCompleteSummary.asStateFlow()
+
+    private val _showMatchCompleteDialog = MutableStateFlow(false)
+    val showMatchCompleteDialog: StateFlow<Boolean> = _showMatchCompleteDialog.asStateFlow()
+
+    private val _completedMatchState = MutableStateFlow<MatchEntity?>(null)
+    val completedMatchState: StateFlow<MatchEntity?> = _completedMatchState.asStateFlow()
 
     val firstInningsOvers: StateFlow<List<OverWithDeliveries>> =
         overRepository.getOversWithDeliveries(matchId, Innings.FIRST)
@@ -167,12 +199,27 @@ class MatchDetailsViewModel(
                         _currentOverDeliveries.value = deliveries
                     }
                 } else {
-                    _uiState.value = UiState.Error(context.getString(R.string.error_match_not_found))
+                    _uiState.value =
+                        UiState.Error(context.getString(R.string.error_match_not_found))
                 }
             } catch (e: Exception) {
-                _uiState.value = UiState.Error(e.message ?: context.getString(R.string.error_failed_to_load_match_details))
+                _uiState.value = UiState.Error(
+                    e.message ?: context.getString(R.string.error_failed_to_load_match_details)
+                )
             }
         }
+    }
+
+    fun dismissOverCompleteDialog() {
+        _showOverCompleteDialog.value = false
+    }
+
+    fun dismissInningsCompleteDialog() {
+        _showInningsCompleteDialog.value = false
+    }
+
+    fun dismissMatchCompleteDialog() {
+        _showMatchCompleteDialog.value = false
     }
 
     fun onRunClicked(run: Int) {
@@ -191,6 +238,7 @@ class MatchDetailsViewModel(
         viewModelScope.launch {
             scoringMutex.withLock {
                 val matchDetails = _matchDetails.value ?: return@withLock
+                if (matchDetails.status == MatchStatus.COMPLETED) return@withLock
 
                 var targetInnings = innings
                 var latestDelivery = deliveryRepository.getLatestDelivery(matchId, targetInnings)
@@ -214,8 +262,12 @@ class MatchDetailsViewModel(
                     matchDetails.copy(
                         currentInnings = targetInnings,
                         hostRuns = (matchDetails.hostRuns - totalRunsToSubtract).coerceAtLeast(0),
-                        hostWickets = (matchDetails.hostWickets - (if (isWicket) 1 else 0)).coerceAtLeast(0),
-                        hostBallsPlayed = (matchDetails.hostBallsPlayed - (if (isLegalDelivery) 1 else 0)).coerceAtLeast(0),
+                        hostWickets = (matchDetails.hostWickets - (if (isWicket) 1 else 0)).coerceAtLeast(
+                            0
+                        ),
+                        hostBallsPlayed = (matchDetails.hostBallsPlayed - (if (isLegalDelivery) 1 else 0)).coerceAtLeast(
+                            0
+                        ),
                         status = MatchStatus.LIVE,
                         winner = null,
                         resultType = null,
@@ -224,9 +276,15 @@ class MatchDetailsViewModel(
                 } else {
                     matchDetails.copy(
                         currentInnings = targetInnings,
-                        visitorRuns = (matchDetails.visitorRuns - totalRunsToSubtract).coerceAtLeast(0),
-                        visitorWickets = (matchDetails.visitorWickets - (if (isWicket) 1 else 0)).coerceAtLeast(0),
-                        visitorBallsPlayed = (matchDetails.visitorBallsPlayed - (if (isLegalDelivery) 1 else 0)).coerceAtLeast(0),
+                        visitorRuns = (matchDetails.visitorRuns - totalRunsToSubtract).coerceAtLeast(
+                            0
+                        ),
+                        visitorWickets = (matchDetails.visitorWickets - (if (isWicket) 1 else 0)).coerceAtLeast(
+                            0
+                        ),
+                        visitorBallsPlayed = (matchDetails.visitorBallsPlayed - (if (isLegalDelivery) 1 else 0)).coerceAtLeast(
+                            0
+                        ),
                         status = MatchStatus.LIVE,
                         winner = null,
                         resultType = null,
@@ -239,21 +297,29 @@ class MatchDetailsViewModel(
                 _uiState.value = UiState.Success(updatedMatch)
 
                 if (updatedMatch.currentInnings == Innings.FIRST) {
-                    val secondInningsOver = overRepository.getCurrentOver(updatedMatch.id, Innings.SECOND)
+                    val secondInningsOver =
+                        overRepository.getCurrentOver(updatedMatch.id, Innings.SECOND)
                     if (secondInningsOver != null) {
-                        val deliveriesInSecondInningsOver = deliveryRepository.getAllDeliveriesOfOver(secondInningsOver.id) ?: emptyList()
+                        val deliveriesInSecondInningsOver =
+                            deliveryRepository.getAllDeliveriesOfOver(secondInningsOver.id)
+                                ?: emptyList()
                         if (deliveriesInSecondInningsOver.isEmpty()) {
                             overRepository.deleteOver(secondInningsOver)
                         }
                     }
                 }
 
-                var activeOver = overRepository.getCurrentOver(updatedMatch.id, updatedMatch.currentInnings)
+                var activeOver =
+                    overRepository.getCurrentOver(updatedMatch.id, updatedMatch.currentInnings)
                 if (activeOver != null && activeOver.overNumber > 1) {
-                    val deliveriesInActiveOver = deliveryRepository.getAllDeliveriesOfOver(activeOver.id) ?: emptyList()
+                    val deliveriesInActiveOver =
+                        deliveryRepository.getAllDeliveriesOfOver(activeOver.id) ?: emptyList()
                     if (deliveriesInActiveOver.isEmpty()) {
                         overRepository.deleteOver(activeOver)
-                        activeOver = overRepository.getCurrentOver(updatedMatch.id, updatedMatch.currentInnings)
+                        activeOver = overRepository.getCurrentOver(
+                            updatedMatch.id,
+                            updatedMatch.currentInnings
+                        )
                     }
                 }
 
@@ -273,7 +339,11 @@ class MatchDetailsViewModel(
                 val scoringInput = _scoringInput.value
 
                 if (matchDetails == null || currentOver == null) {
-                    Toast.makeText(context, context.getString(R.string.error_match_or_over_not_found), Toast.LENGTH_SHORT)
+                    Toast.makeText(
+                        context,
+                        context.getString(R.string.error_match_or_over_not_found),
+                        Toast.LENGTH_SHORT
+                    )
                         .show()
                     return@withLock
                 }
@@ -399,6 +469,31 @@ class MatchDetailsViewModel(
 
                 if (isInningsCompleted) {
                     if (finalMatchState.currentInnings == Innings.FIRST) {
+                        val firstInningsRuns = if (battingTeam == matchDetails.hostTeamName) {
+                            updatedMatch.hostRuns
+                        } else {
+                            updatedMatch.visitorRuns
+                        }
+                        val firstInningsWickets = if (battingTeam == matchDetails.hostTeamName) {
+                            updatedMatch.hostWickets
+                        } else {
+                            updatedMatch.visitorWickets
+                        }
+                        val chasingTeam = if (battingTeam == matchDetails.hostTeamName) {
+                            matchDetails.visitorTeamName
+                        } else {
+                            matchDetails.hostTeamName
+                        }
+
+                        _inningsCompleteSummary.value = InningsCompleteState(
+                            teamName = battingTeam,
+                            runs = firstInningsRuns,
+                            wickets = firstInningsWickets,
+                            targetRuns = firstInningsRuns + 1,
+                            chasingTeamName = chasingTeam
+                        )
+                        _showInningsCompleteDialog.value = true
+
                         // Rotate to second innings
                         finalMatchState = finalMatchState.copy(currentInnings = Innings.SECOND)
 
@@ -448,16 +543,19 @@ class MatchDetailsViewModel(
                             margin = null
                         }
 
-                        finalMatchState = finalMatchState.copy(
+                        val completedMatch = finalMatchState.copy(
                             status = MatchStatus.COMPLETED,
                             winner = winnerTeam,
                             resultType = matchResultType,
                             resultMargin = margin
                         )
 
-                        matchRepository.updateMatch(finalMatchState)
-                        _matchDetails.value = finalMatchState
-                        _uiState.value = UiState.Success(finalMatchState)
+                        matchRepository.updateMatch(completedMatch)
+                        _matchDetails.value = completedMatch
+                        _uiState.value = UiState.Success(completedMatch)
+
+                        _completedMatchState.value = completedMatch
+                        _showMatchCompleteDialog.value = true
                     }
                 } else {
                     // If exactly 6 balls (or a multiple of 6) have been bowled, and the match isn't over...
@@ -475,6 +573,24 @@ class MatchDetailsViewModel(
                                 updatedMatch.id,
                                 updatedMatch.currentInnings
                             )
+
+                        // Save the summary of the game
+                        _overCompleteSummary.value = OverCompleteState(
+                            completedOverNumber = currentOver.overNumber,
+                            totalRuns = if (battingTeam == matchDetails.hostTeamName) {
+                                finalMatchState.hostRuns
+                            } else {
+                                finalMatchState.visitorRuns
+                            },
+                            totalWickets = if (battingTeam == matchDetails.hostTeamName) {
+                                finalMatchState.hostWickets
+                            } else {
+                                finalMatchState.visitorWickets
+                            },
+                        )
+
+                        // Trigger the over completion dialog
+                        _showOverCompleteDialog.value = true
                     }
                 }
 
@@ -535,7 +651,3 @@ class MatchDetailsViewModel(
             }
     }
 }
-
-data class MatchDetailsState(
-    val matchId: Long
-)

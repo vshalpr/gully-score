@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -30,7 +32,10 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gullyscore.R
 import com.example.gullyscore.components.CurrentOver
 import com.example.gullyscore.components.ErrorView
+import com.example.gullyscore.components.InningsCompleteDialog
+import com.example.gullyscore.components.MatchCompleteDialog
 import com.example.gullyscore.components.MatchSummary
+import com.example.gullyscore.components.OverCompleteDialog
 import com.example.gullyscore.components.ScoreCard
 import com.example.gullyscore.components.ScoringControls
 import com.example.gullyscore.data.local.MatchStatus
@@ -45,11 +50,19 @@ fun MatchDetailsScreen(
     viewModel: MatchDetailsViewModel = viewModel(
         factory = MatchDetailsViewModel.provideFactory(matchId)
     ),
-    onBackPress: () -> Unit
+    onBackPress: () -> Unit,
+    onRematchPress: (Long) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOverDeliveries by viewModel.currentOverDeliveries.collectAsState()
     val scoringInput by viewModel.scoringInput.collectAsState()
+
+    val showOverCompleteDialog by viewModel.showOverCompleteDialog.collectAsStateWithLifecycle()
+    val overCompleteSummary by viewModel.overCompleteSummary.collectAsStateWithLifecycle()
+    val showInningsCompleteDialog by viewModel.showInningsCompleteDialog.collectAsStateWithLifecycle()
+    val inningsCompleteSummary by viewModel.inningsCompleteSummary.collectAsStateWithLifecycle()
+    val showMatchCompleteDialog by viewModel.showMatchCompleteDialog.collectAsStateWithLifecycle()
+    val completedMatchState by viewModel.completedMatchState.collectAsStateWithLifecycle()
     val firstInningsOvers by viewModel.firstInningsOvers.collectAsStateWithLifecycle()
     val secondInningsOvers by viewModel.secondInningsOvers.collectAsStateWithLifecycle()
 
@@ -95,6 +108,7 @@ fun MatchDetailsScreen(
                     modifier = modifier
                         .fillMaxSize()
                         .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .verticalScroll(rememberScrollState())
                         .padding(
                             top = innerPadding.calculateTopPadding(),
                             bottom = innerPadding.calculateBottomPadding(),
@@ -107,10 +121,12 @@ fun MatchDetailsScreen(
                     if (match.status == MatchStatus.LIVE) {
                         CurrentOver(
                             currentOverDeliveries,
-                            undoLatestDelivery = { viewModel.undoLatestDelivery(
-                                matchId = match.id,
-                                innings = match.currentInnings
-                            ) }
+                            undoLatestDelivery = {
+                                viewModel.undoLatestDelivery(
+                                    matchId = match.id,
+                                    innings = match.currentInnings
+                                )
+                            }
                         )
                         ScoringControls(
                             state = scoringInput,
@@ -136,6 +152,38 @@ fun MatchDetailsScreen(
             is UiState.Error -> {
                 ErrorView(message = state.message)
             }
+        }
+        if (showOverCompleteDialog) {
+            OverCompleteDialog(
+                overCompleteSummary = overCompleteSummary,
+                dismissDialog = {
+                    viewModel.dismissOverCompleteDialog()
+                }
+            )
+        }
+
+        if (showInningsCompleteDialog && inningsCompleteSummary != null) {
+            InningsCompleteDialog(
+                summary = inningsCompleteSummary!!,
+                onConfirm = {
+                    viewModel.dismissInningsCompleteDialog()
+                },
+                onDismiss = {
+                    viewModel.dismissInningsCompleteDialog()
+                }
+            )
+        }
+
+        if (showMatchCompleteDialog && completedMatchState != null) {
+            MatchCompleteDialog(
+                match = completedMatchState!!,
+                onRematchPress = {
+                    onRematchPress(completedMatchState!!.id)
+                },
+                onDismiss = {
+                    viewModel.dismissMatchCompleteDialog()
+                }
+            )
         }
     }
 }

@@ -62,6 +62,9 @@ fun NavigationRoot(modifier: Modifier = Modifier) {
                             onBackPress = {
                                 backStack.removeLastOrNull()
                             },
+                            onRematchPress = { rematchMatchId ->
+                                backStack.add(Route.AddNewMatchForm(rematchMatchId))
+                            }
                         )
                     }
                 }
