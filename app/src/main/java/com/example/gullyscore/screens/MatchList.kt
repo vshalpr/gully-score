@@ -36,8 +36,8 @@ import com.example.gullyscore.R
 import com.example.gullyscore.components.EmptyMatchList
 import com.example.gullyscore.components.ErrorView
 import com.example.gullyscore.components.MatchRow
+import com.example.gullyscore.utils.UiState
 import com.example.gullyscore.viewmodels.AppViewModelFactory
-import com.example.gullyscore.viewmodels.MatchListUiState
 import com.example.gullyscore.viewmodels.MatchListViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -99,7 +99,7 @@ fun MatchListScreen(
         }
     ) { innerPadding ->
         when (val state = uiState) {
-            is MatchListUiState.Loading -> {
+            is UiState.Loading -> {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -107,8 +107,8 @@ fun MatchListScreen(
                     CircularProgressIndicator()
                 }
             }
-            is MatchListUiState.Success -> {
-                val matches = state.matches
+            is UiState.Success -> {
+                val matches = state.data
                 if (matches.isEmpty()) {
                     EmptyMatchList()
                 } else {
@@ -144,8 +144,8 @@ fun MatchListScreen(
                     }
                 }
             }
-            else -> {
-                ErrorView()
+            is UiState.Error -> {
+                ErrorView(message = state.message)
             }
         }
     }

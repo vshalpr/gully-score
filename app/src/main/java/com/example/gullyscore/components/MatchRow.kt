@@ -217,7 +217,8 @@ fun MatchRow(
                 )
             } else {
                 MatchResultText(
-                    match = match
+                    match = match,
+                    textStyle = MaterialTheme.typography.bodySmall
                 )
             }
 

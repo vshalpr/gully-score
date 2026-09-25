@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gullyscore.R
 
 @Composable
-fun ErrorView(modifier: Modifier = Modifier) {
+fun ErrorView(message: String) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -57,7 +57,7 @@ fun ErrorView(modifier: Modifier = Modifier) {
         Spacer(Modifier.height(4.dp))
 
         Text(
-            text = stringResource(R.string.error_subtext),
+            text = message,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.secondary
         )

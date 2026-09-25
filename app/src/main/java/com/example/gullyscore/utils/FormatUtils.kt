@@ -9,3 +9,11 @@ fun Int.toFormattedOvers(): String {
     val balls = this % 6
     return "$overs.$balls"
 }
+
+/**
+ * Format the team score
+ * e.g., 123/4
+ */
+fun formatTeamScore(runs: Number, wickets: Number): String {
+    return "$runs/$wickets"
+}

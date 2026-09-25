@@ -23,11 +23,14 @@ import com.example.gullyscore.R
 import com.example.gullyscore.data.local.Innings
 import com.example.gullyscore.data.local.MatchEntity
 import com.example.gullyscore.data.local.MatchStatus
+import com.example.gullyscore.data.local.Team
 import com.example.gullyscore.screens.MetadataRow
+import com.example.gullyscore.utils.formatTeamScore
+import com.example.gullyscore.utils.toFormattedOvers
 
 @Composable
 fun ScoreCard(
-    match: MatchEntity?,
+    match: MatchEntity,
     battingTeam: String,
     battingTeamScore: String,
     formattedBallsPlayed: String,
@@ -45,77 +48,164 @@ fun ScoreCard(
         modifier = Modifier
             .fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            if (
-                match?.currentInnings == Innings.SECOND &&
-                runsNeeded != null &&
-                ballsRemaining != null &&
-                match.status == MatchStatus.LIVE
-            ) {
-                Text(
-                    text = stringResource(
-                        R.string.runs_needed_in_balls,
-                        battingTeam,
-                        runsNeeded,
-                        ballsRemaining
-                    ),
-                    style = MaterialTheme.typography.titleSmall,
-                )
-            }
+        if (match.status == MatchStatus.LIVE) {
+            LiveMatch(
+                match,
+                battingTeam,
+                battingTeamScore,
+                formattedBallsPlayed,
+                currentRunRate,
+                target,
+                runsNeeded,
+                ballsRemaining,
+                requiredRunRate,
+            )
+        } else {
+            CompletedMatch(
+                match
+            )
+        }
+    }
+}
 
+@Composable
+fun LiveMatch(
+    match: MatchEntity?,
+    battingTeam: String,
+    battingTeamScore: String,
+    formattedBallsPlayed: String,
+    currentRunRate: Double,
+    target: Int?,
+    runsNeeded: Int?,
+    ballsRemaining: Int?,
+    requiredRunRate: Double
+) {
+    Column(
+        modifier = Modifier.padding(16.dp)
+    ) {
+        if (
+            match?.currentInnings == Innings.SECOND &&
+            runsNeeded != null &&
+            ballsRemaining != null &&
+            match.status == MatchStatus.LIVE
+        ) {
             Text(
-                text = battingTeam,
+                text = stringResource(
+                    R.string.runs_needed_in_balls,
+                    battingTeam,
+                    runsNeeded,
+                    ballsRemaining
+                ),
+                style = MaterialTheme.typography.titleSmall,
+            )
+        }
+
+        Text(
+            text = battingTeam,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Medium
+        )
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = battingTeamScore,
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "($formattedBallsPlayed)",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium
+                color = MaterialTheme.colorScheme.secondary
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            MetadataRow(
+                label = stringResource(R.string.crr),
+                value = "%.2f".format(currentRunRate)
             )
 
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            if (
+                match?.currentInnings == Innings.SECOND &&
+                target != null
             ) {
-                Text(
-                    text = battingTeamScore,
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "($formattedBallsPlayed)",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.secondary
+                MetadataRow(
+                    label = stringResource(R.string.tar),
+                    value = target.toString()
                 )
             }
 
-            Spacer(Modifier.height(8.dp))
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
+            if (match?.currentInnings == Innings.SECOND) {
                 MetadataRow(
-                    label = stringResource(R.string.crr),
-                    value = "%.2f".format(currentRunRate)
+                    label = stringResource(R.string.req),
+                    value = "%.2f".format(requiredRunRate)
                 )
-
-                if (
-                    match?.currentInnings == Innings.SECOND &&
-                    target != null
-                ) {
-                    MetadataRow(
-                        label = stringResource(R.string.tar),
-                        value = target.toString()
-                    )
-                }
-
-                if (match?.currentInnings == Innings.SECOND) {
-                    MetadataRow(
-                        label = stringResource(R.string.req),
-                        value = "%.2f".format(requiredRunRate)
-                    )
-                }
             }
         }
     }
+}
+
+@Composable
+fun CompletedMatch(
+    match: MatchEntity
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+    ) {
+        MatchResultText(
+            match = match,
+            textColor = MaterialTheme.colorScheme.primary
+        )
+
+        Spacer(Modifier.height(4.dp))
+
+        TeamScore(
+            teamName = match.hostTeamName,
+            teamRuns = match.hostRuns,
+            teamWickets = match.hostWickets,
+            teamBallsPlayed = match.hostBallsPlayed,
+            isWinner = match.winner == Team.HOST
+        )
+
+        TeamScore(
+            teamName = match.visitorTeamName,
+            teamRuns = match.visitorRuns,
+            teamWickets = match.visitorWickets,
+            teamBallsPlayed = match.visitorBallsPlayed,
+            isWinner = match.winner == Team.VISITOR
+        )
+    }
+}
+
+@Composable
+fun TeamScore(
+    teamName: String,
+    teamRuns: Int,
+    teamWickets: Int,
+    teamBallsPlayed: Int,
+    isWinner: Boolean
+) {
+    val formattedTeamScore = formatTeamScore(teamRuns, teamWickets)
+    Text(
+        text = "$teamName  $formattedTeamScore (${teamBallsPlayed.toFormattedOvers()})",
+        color = if (isWinner) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            MaterialTheme.colorScheme.secondary
+        },
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Medium
+    )
 }

@@ -15,12 +15,18 @@ import com.example.gullyscore.data.local.MatchStatus
 import com.example.gullyscore.data.local.OverEntity
 import com.example.gullyscore.data.local.Team
 import com.example.gullyscore.data.local.TossDecision
+import com.example.gullyscore.data.local.OverWithDeliveries
 import com.example.gullyscore.data.repository.DeliveryRepository
 import com.example.gullyscore.data.repository.MatchRepository
 import com.example.gullyscore.data.repository.OverRepository
+import com.example.gullyscore.utils.UiState
+import com.example.gullyscore.utils.formatTeamScore
 import com.example.gullyscore.utils.toFormattedOvers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -36,6 +42,15 @@ data class MatchScoringInputState(
     val isWicket: Boolean = false
 )
 
+data class InningsData(
+    val innings: Innings,
+    val teamName: String,
+    val runs: Int,
+    val wickets: Int,
+    val ballsPlayed: Int,
+    val oversWithDeliveries: List<OverWithDeliveries> = emptyList()
+)
+
 class MatchDetailsViewModel(
     private val context: Context,
     private val matchId: Long,
@@ -43,14 +58,32 @@ class MatchDetailsViewModel(
     private val overRepository: OverRepository,
     private val deliveryRepository: DeliveryRepository
 ) : ViewModel() {
+
+    private val _uiState = MutableStateFlow<UiState<MatchEntity>>(UiState.Loading)
+    val uiState: StateFlow<UiState<MatchEntity>> = _uiState.asStateFlow()
+
     private val _matchDetails = MutableStateFlow<MatchEntity?>(null)
-    val matchDetails = _matchDetails.asStateFlow()
 
     private val _currentOver = MutableStateFlow<OverEntity?>(null)
-    val currentOver = _currentOver.asStateFlow()
 
     private val _currentOverDeliveries = MutableStateFlow<List<DeliveryEntity>?>(null)
     val currentOverDeliveries = _currentOverDeliveries.asStateFlow()
+
+    val firstInningsOvers: StateFlow<List<OverWithDeliveries>> =
+        overRepository.getOversWithDeliveries(matchId, Innings.FIRST)
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptyList()
+            )
+
+    val secondInningsOvers: StateFlow<List<OverWithDeliveries>> =
+        overRepository.getOversWithDeliveries(matchId, Innings.SECOND)
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = emptyList()
+            )
 
     private val _scoringInput = MutableStateFlow(MatchScoringInputState())
     val scoringInput = _scoringInput.asStateFlow()
@@ -63,23 +96,67 @@ class MatchDetailsViewModel(
 
     private fun loadMatchAndOverData() {
         viewModelScope.launch {
-            val match = matchRepository.getMatchById(matchId)
-            _matchDetails.value = match
+            _uiState.value = UiState.Loading
+            try {
+                val match = matchRepository.getMatchById(matchId)
+                if (match != null) {
+                    _matchDetails.value = match
+                    _uiState.value = UiState.Success(match)
 
-            if (match != null) {
-                // Get the current innings directly from the fetched match entity
-                val currentOver = overRepository.getCurrentOver(matchId, match.currentInnings)
-                _currentOver.value = currentOver
+                    // Get the current over for the active innings
+                    var currentOver = overRepository.getCurrentOver(matchId, match.currentInnings)
 
-                // Get the current over's deliveries
-                if (currentOver != null) {
-                    val deliveries = deliveryRepository.getAllDeliveriesOfOver(currentOver.id)
-                    _currentOverDeliveries.value = deliveries
+                    if (match.status == MatchStatus.LIVE) {
+                        if (currentOver == null) {
+                            val newOver = OverEntity(
+                                matchId = match.id,
+                                innings = match.currentInnings,
+                                overNumber = 1
+                            )
+                            overRepository.insertOver(newOver)
+                            currentOver = overRepository.getCurrentOver(match.id, match.currentInnings)
+                        } else {
+                            val deliveries = deliveryRepository.getAllDeliveriesOfOver(currentOver.id) ?: emptyList()
+                            val legalDeliveriesCount = deliveries.count { !it.isWide && !it.isNoBall }
+
+                            val battingTeam = getBattingTeam(match)
+                            val ballsPlayed = if (battingTeam == match.hostTeamName) match.hostBallsPlayed else match.visitorBallsPlayed
+                            val wicketsLost = if (battingTeam == match.hostTeamName) match.hostWickets else match.visitorWickets
+                            val maxWickets = if (match.allowLastPlayerToBat) match.playersPerTeam else (match.playersPerTeam - 1)
+
+                            val targetRuns = getTarget(match)
+                            val runsScored = if (battingTeam == match.hostTeamName) match.hostRuns else match.visitorRuns
+                            val isTargetChased = match.currentInnings == Innings.SECOND && targetRuns != null && runsScored >= targetRuns
+
+                            val isInningsCompleted = wicketsLost >= maxWickets || ballsPlayed >= (match.overs * 6) || isTargetChased
+
+                            if (legalDeliveriesCount >= 6 && !isInningsCompleted) {
+                                val newOver = OverEntity(
+                                    matchId = match.id,
+                                    innings = match.currentInnings,
+                                    overNumber = currentOver.overNumber + 1
+                                )
+                                overRepository.insertOver(newOver)
+                                currentOver = overRepository.getCurrentOver(match.id, match.currentInnings)
+                            }
+                        }
+                    }
+
+                    _currentOver.value = currentOver
+
+                    // Get the current over's deliveries
+                    if (currentOver != null) {
+                        val deliveries = deliveryRepository.getAllDeliveriesOfOver(currentOver.id)
+                        _currentOverDeliveries.value = deliveries
+                    }
+                } else {
+                    _uiState.value = UiState.Error("Match not found")
                 }
+            } catch (e: Exception) {
+                _uiState.value = UiState.Error(e.message ?: "Failed to load match details")
             }
         }
     }
-
 
     fun onRunClicked(run: Int) {
         _scoringInput.update { it.copy(selectedRun = if (it.selectedRun == run) null else run) }
@@ -188,6 +265,7 @@ class MatchDetailsViewModel(
             // Save update match to database and update UI state
             matchRepository.updateMatch(updatedMatch)
             _matchDetails.value = updatedMatch
+            _uiState.value = UiState.Success(updatedMatch)
 
             // 6. Manage overs and innings completion
             val ballsPlayedByBattingTeam = if (battingTeam == matchDetails.hostTeamName) {
@@ -223,6 +301,7 @@ class MatchDetailsViewModel(
 
                     matchRepository.updateMatch(finalMatchState)
                     _matchDetails.value = finalMatchState
+                    _uiState.value = UiState.Success(finalMatchState)
 
                     // Create first over of the second innings
                     val newOver = OverEntity(
@@ -274,6 +353,7 @@ class MatchDetailsViewModel(
 
                     matchRepository.updateMatch(finalMatchState)
                     _matchDetails.value = finalMatchState
+                    _uiState.value = UiState.Success(finalMatchState)
                 }
             } else {
                 // If exactly 6 balls (or a multiple of 6) have been bowled, and the match isn't over...
@@ -296,8 +376,8 @@ class MatchDetailsViewModel(
                     deliveryRepository.getAllDeliveriesOfOver(activeOver.id)
             }
 
-                // 7. Reset the scoring input state
-                _scoringInput.value = MatchScoringInputState()
+            // 7. Reset the scoring input state
+            _scoringInput.value = MatchScoringInputState()
             }
         }
     }
@@ -326,10 +406,6 @@ class MatchDetailsViewModel(
                 tossLoser
             }
         }
-    }
-
-    fun formatTeamScore(runs: Number, wickets: Number): String {
-        return "$runs/$wickets"
     }
 
     fun getBattingTeamScore(match: MatchEntity?): String {
@@ -382,7 +458,6 @@ class MatchDetailsViewModel(
         val runsPerBall: Double = runs.toDouble() / balls
         return runsPerBall * 6
     }
-
 
     fun getCurrentRunRate(match: MatchEntity?): Double {
         if (match == null) {
@@ -499,6 +574,70 @@ class MatchDetailsViewModel(
                 null
             }
         }
+    }
+    
+    fun getFirstInningsTeamName(match: MatchEntity?): String {
+        if (match == null) return "N/A"
+        val tossLoser = if (match.tossWinner == match.hostTeamName) {
+            match.visitorTeamName
+        } else {
+            match.hostTeamName
+        }
+
+        return if (match.tossDecision == TossDecision.BAT_FIRST) {
+            match.tossWinner
+        } else {
+            tossLoser
+        }
+    }
+
+    fun getSecondInningsTeamName(match: MatchEntity?): String {
+        if (match == null) return "N/A"
+        val firstInningsTeam = getFirstInningsTeamName(match)
+        return if (firstInningsTeam == match.hostTeamName) {
+            match.visitorTeamName
+        } else {
+            match.hostTeamName
+        }
+    }
+
+    fun getTeamRuns(match: MatchEntity?, teamName: String): Int {
+        if (match == null) return 0
+        return if (teamName == match.hostTeamName) match.hostRuns else match.visitorRuns
+    }
+
+    fun getTeamWickets(match: MatchEntity?, teamName: String): Int {
+        if (match == null) return 0
+        return if (teamName == match.hostTeamName) match.hostWickets else match.visitorWickets
+    }
+
+    fun getTeamBallsPlayed(match: MatchEntity?, teamName: String): Int {
+        if (match == null) return 0
+        return if (teamName == match.hostTeamName) match.hostBallsPlayed else match.visitorBallsPlayed
+    }
+
+    fun getFirstInningsData(match: MatchEntity, overs: List<OverWithDeliveries>): InningsData {
+        val teamName = getFirstInningsTeamName(match)
+        return InningsData(
+            innings = Innings.FIRST,
+            teamName = teamName,
+            runs = getTeamRuns(match, teamName),
+            wickets = getTeamWickets(match, teamName),
+            ballsPlayed = getTeamBallsPlayed(match, teamName),
+            oversWithDeliveries = overs
+        )
+    }
+
+    fun getSecondInningsData(match: MatchEntity, overs: List<OverWithDeliveries>): InningsData {
+        val teamName = getSecondInningsTeamName(match)
+        return InningsData(
+            innings = Innings.SECOND,
+            teamName = teamName,
+            runs = getTeamRuns(match, teamName),
+            wickets = getTeamWickets(match, teamName),
+            ballsPlayed = getTeamBallsPlayed(match, teamName),
+            oversWithDeliveries = overs
+        )
     }
 
     companion object {

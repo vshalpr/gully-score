@@ -27,4 +27,13 @@ interface OverDao {
         LIMIT 1
     """)
     suspend fun getCurrentOver(matchId: Long, innings: Innings): OverEntity?
+
+    @androidx.room.Transaction
+    @Query("""
+        SELECT * FROM overs
+        WHERE matchId = :matchId
+            AND innings = :innings
+        ORDER BY overNumber ASC
+    """)
+    fun getOversWithDeliveries(matchId: Long, innings: Innings): Flow<List<OverWithDeliveries>>
 }

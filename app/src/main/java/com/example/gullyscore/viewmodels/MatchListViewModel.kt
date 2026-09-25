@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gullyscore.data.local.MatchEntity
 import com.example.gullyscore.data.repository.MatchRepository
+import com.example.gullyscore.utils.UiState
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
@@ -12,22 +13,16 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-sealed interface MatchListUiState {
-    object Loading : MatchListUiState
-    data class Success(val matches: List<MatchEntity>) : MatchListUiState
-    data class Error(val message: String) : MatchListUiState
-}
-
 class MatchListViewModel(
     private val repository: MatchRepository
 ) : ViewModel() {
-    val uiState: StateFlow<MatchListUiState> =
+    val uiState: StateFlow<UiState<List<MatchEntity>>> =
         repository.getAllMatches()
-            .map<List<MatchEntity>, MatchListUiState> { matches -> MatchListUiState.Success(matches) }
-            .onStart { emit(MatchListUiState.Loading) }
+            .map<List<MatchEntity>, UiState<List<MatchEntity>>> { matches -> UiState.Success(matches) }
+            .onStart { emit(UiState.Loading) }
             .catch { exception ->
                 emit(
-                    MatchListUiState.Error(
+                    UiState.Error(
                         message = exception.message ?: "Failed to load matches"
                     )
                 )
@@ -35,7 +30,7 @@ class MatchListViewModel(
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = MatchListUiState.Loading
+                initialValue = UiState.Loading
             )
 
     fun deleteMatch(matchId: Long) {

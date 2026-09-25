@@ -30,12 +30,12 @@ fun DeliveryEntity?.displayText(): String {
             add(if (delivery.batRuns > 0) "${delivery.batRuns}Nb" else "Nb")
         }
 
-        if (delivery.isLegBye && delivery.legByeRuns > 0) {
-            add("Lb${delivery.legByeRuns}")
+        if (delivery.isLegBye) {
+            add(if (delivery.legByeRuns > 0) "Lb${delivery.legByeRuns}" else "Lb")
         }
 
-        if (delivery.isBye && delivery.byeRuns > 0) {
-            add("B${delivery.byeRuns}")
+        if (delivery.isBye) {
+            add(if (delivery.byeRuns > 0) "B${delivery.byeRuns}" else "B")
         }
 
         if (
