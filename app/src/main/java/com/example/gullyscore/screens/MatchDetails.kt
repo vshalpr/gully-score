@@ -28,9 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.gullyscore.R
+import com.example.gullyscore.components.CurrentOver
 import com.example.gullyscore.components.ErrorView
 import com.example.gullyscore.components.MatchSummary
-import com.example.gullyscore.components.Over
 import com.example.gullyscore.components.ScoreCard
 import com.example.gullyscore.components.ScoringControls
 import com.example.gullyscore.data.local.MatchStatus
@@ -89,14 +89,6 @@ fun MatchDetailsScreen(
 
             is UiState.Success -> {
                 val match = state.data
-                val battingTeam = viewModel.getBattingTeam(match)
-                val battingTeamScore = viewModel.getBattingTeamScore(match)
-                val formattedBallsPlayed = viewModel.getBattingTeamFormattedBallsPlayed(match)
-                val currentRunRate = viewModel.getCurrentRunRate(match)
-                val target = viewModel.getTarget(match)
-                val runsNeeded = viewModel.getRunsNeeded(match)
-                val ballsRemaining = viewModel.getRemainingBalls(match)
-                val requiredRunRate = viewModel.getRequiredRunRate(match)
 
                 Column(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -110,21 +102,15 @@ fun MatchDetailsScreen(
                             end = 8.dp
                         ),
                 ) {
-                    ScoreCard(
-                        match,
-                        battingTeam,
-                        battingTeamScore,
-                        formattedBallsPlayed,
-                        currentRunRate,
-                        target,
-                        runsNeeded,
-                        ballsRemaining,
-                        requiredRunRate,
-                    )
+                    ScoreCard(match)
 
                     if (match.status == MatchStatus.LIVE) {
-                        Over(
-                            currentOverDeliveries
+                        CurrentOver(
+                            currentOverDeliveries,
+                            undoLatestDelivery = { viewModel.undoLatestDelivery(
+                                matchId = match.id,
+                                innings = match.currentInnings
+                            ) }
                         )
                         ScoringControls(
                             state = scoringInput,
@@ -134,8 +120,10 @@ fun MatchDetailsScreen(
                             onNextBallClick = { viewModel.onNextBallClicked() }
                         )
                     } else {
-                        val firstInningsData = viewModel.getFirstInningsData(match, firstInningsOvers)
-                        val secondInningsData = viewModel.getSecondInningsData(match, secondInningsOvers)
+                        val firstInningsData =
+                            viewModel.getFirstInningsData(match, firstInningsOvers)
+                        val secondInningsData =
+                            viewModel.getSecondInningsData(match, secondInningsOvers)
 
                         MatchSummary(
                             firstInningsData = firstInningsData,

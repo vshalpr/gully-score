@@ -68,7 +68,7 @@ fun TossBottomSheet(
 
             if (showWinner) {
                 Text(
-                    text = "$winner ${stringResource(R.string.toss_result)}",
+                    text = stringResource(R.string.toss_winner_result, winner.orEmpty()),
                     style = MaterialTheme.typography.bodyLarge
                 )
             } else {

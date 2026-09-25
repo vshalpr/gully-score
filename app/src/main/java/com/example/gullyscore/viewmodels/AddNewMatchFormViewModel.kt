@@ -1,5 +1,6 @@
 package com.example.gullyscore.viewmodels
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,8 +18,8 @@ import com.example.gullyscore.data.repository.OverRepository
 import kotlinx.coroutines.launch
 
 data class NewMatchFormState(
-    val hostTeamName: String = "Team A",
-    val visitorTeamName: String = "Team B",
+    val hostTeamName: String = "",
+    val visitorTeamName: String = "",
     val playersPerTeam: String = "6",
     val overs: String = "6",
     val allowLastPlayerToBat: Boolean = true,
@@ -36,10 +37,16 @@ data class NewMatchFormErrors(
 )
 
 class AddNewMatchFormViewModel(
+    private val context: Context,
     private val matchRepository: MatchRepository,
     private val overRepository: OverRepository
 ) : ViewModel() {
-    var formState by mutableStateOf(NewMatchFormState())
+    var formState by mutableStateOf(
+        NewMatchFormState(
+            hostTeamName = context.getString(R.string.default_host_team_name),
+            visitorTeamName = context.getString(R.string.default_visitor_team_name)
+        )
+    )
         private set
 
     var errors by mutableStateOf(NewMatchFormErrors())

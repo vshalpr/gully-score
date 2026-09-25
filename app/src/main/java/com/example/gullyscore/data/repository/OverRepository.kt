@@ -13,6 +13,10 @@ class OverRepository(
         return overDao.insertOver(over)
     }
 
+    suspend fun deleteOver(over: OverEntity) {
+        overDao.deleteOver(over)
+    }
+
     suspend fun getAllOversOfMatch(matchId: Long, innings: Innings): Flow<List<OverEntity>> {
         return overDao.getAllOversOfMatch(matchId, innings)
     }

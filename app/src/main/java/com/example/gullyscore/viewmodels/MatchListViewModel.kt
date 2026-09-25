@@ -1,7 +1,9 @@
 package com.example.gullyscore.viewmodels
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.gullyscore.R
 import com.example.gullyscore.data.local.MatchEntity
 import com.example.gullyscore.data.repository.MatchRepository
 import com.example.gullyscore.utils.UiState
@@ -14,6 +16,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class MatchListViewModel(
+    private val context: Context,
     private val repository: MatchRepository
 ) : ViewModel() {
     val uiState: StateFlow<UiState<List<MatchEntity>>> =
@@ -23,7 +26,7 @@ class MatchListViewModel(
             .catch { exception ->
                 emit(
                     UiState.Error(
-                        message = exception.message ?: "Failed to load matches"
+                        message = exception.message ?: context.getString(R.string.error_failed_to_load_matches)
                     )
                 )
             }

@@ -26,20 +26,29 @@ import com.example.gullyscore.data.local.MatchStatus
 import com.example.gullyscore.data.local.Team
 import com.example.gullyscore.screens.MetadataRow
 import com.example.gullyscore.utils.formatTeamScore
+import com.example.gullyscore.utils.getBattingTeam
+import com.example.gullyscore.utils.getBattingTeamFormattedBallsPlayed
+import com.example.gullyscore.utils.getBattingTeamScore
+import com.example.gullyscore.utils.getCurrentRunRate
+import com.example.gullyscore.utils.getRemainingBalls
+import com.example.gullyscore.utils.getRequiredRunRate
+import com.example.gullyscore.utils.getRunsNeeded
+import com.example.gullyscore.utils.getTarget
 import com.example.gullyscore.utils.toFormattedOvers
 
 @Composable
 fun ScoreCard(
-    match: MatchEntity,
-    battingTeam: String,
-    battingTeamScore: String,
-    formattedBallsPlayed: String,
-    currentRunRate: Double,
-    target: Int?,
-    runsNeeded: Int?,
-    ballsRemaining: Int?,
-    requiredRunRate: Double
+    match: MatchEntity
 ) {
+    val battingTeamScore = getBattingTeamScore(match)
+    val formattedBallsPlayed = getBattingTeamFormattedBallsPlayed(match)
+    val currentRunRate = getCurrentRunRate(match)
+    val ballsRemaining = getRemainingBalls(match)
+    val requiredRunRate = getRequiredRunRate(match)
+    val battingTeam = getBattingTeam(match)
+    val target = getTarget(match)
+    val runsNeeded = getRunsNeeded(match)
+
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
@@ -99,6 +108,8 @@ fun LiveMatch(
                 style = MaterialTheme.typography.titleSmall,
             )
         }
+
+        Spacer(Modifier.height(8.dp))
 
         Text(
             text = battingTeam,

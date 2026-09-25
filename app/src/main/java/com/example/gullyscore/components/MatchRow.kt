@@ -41,9 +41,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gullyscore.R
+import com.example.gullyscore.data.local.Innings
 import com.example.gullyscore.data.local.MatchEntity
 import com.example.gullyscore.data.local.MatchStatus
 import com.example.gullyscore.data.local.TossDecision
+import com.example.gullyscore.utils.getBattingTeam
+import com.example.gullyscore.utils.getRemainingBalls
+import com.example.gullyscore.utils.getRunsNeeded
 import com.example.gullyscore.utils.toFormattedOvers
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -60,6 +64,10 @@ fun MatchRow(
 ) {
     var openAlertDialog by remember { mutableStateOf(false) }
 
+    val battingTeam = getBattingTeam(match)
+    val runsNeeded = getRunsNeeded(match)
+    val ballsRemaining = getRemainingBalls(match)
+
     val topCorners = if (isFirst) {
         16.dp
     } else {
@@ -72,8 +80,9 @@ fun MatchRow(
         4.dp
     }
 
+    val dateFormatPattern = stringResource(R.string.date_format)
     val formattedDate = SimpleDateFormat(
-        "dd MM yyyy, h:mm a",
+        dateFormatPattern,
         LocalLocale.current.platformLocale
     ).format(Date(match.createdAt))
 
@@ -210,11 +219,27 @@ fun MatchRow(
                 } else {
                     stringResource(R.string.bowl)
                 }
-                Text(
-                    text = "${match.tossWinner} ${stringResource(R.string.match_row_toss_result)} $tossDecision",
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.bodySmall
-                )
+                if (match.currentInnings == Innings.FIRST) {
+                    Text(
+                        text = stringResource(
+                            R.string.toss_result_decision,
+                            match.tossWinner,
+                            tossDecision
+                        ),
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                } else {
+                    Text(
+                        text = stringResource(
+                            R.string.runs_needed_in_balls,
+                            battingTeam,
+                            runsNeeded ?: 0,
+                            ballsRemaining ?: 0
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
             } else {
                 MatchResultText(
                     match = match,

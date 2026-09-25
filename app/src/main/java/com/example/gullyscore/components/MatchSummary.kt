@@ -25,9 +25,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.gullyscore.R
 import com.example.gullyscore.data.extensions.totalRuns
 import com.example.gullyscore.data.local.OverWithDeliveries
 import com.example.gullyscore.viewmodels.InningsData
@@ -131,13 +133,17 @@ fun SummaryOverItem(
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(
-                text = "Over ${overWithDeliveries.over.overNumber}",
+                text = stringResource(R.string.over_number, overWithDeliveries.over.overNumber),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold
             )
 
             Text(
-                text = "($totalOverRuns ${if (totalOverRuns == 1) "run" else "runs"})",
+                text = stringResource(
+                    R.string.over_runs_count,
+                    totalOverRuns,
+                    stringResource(if (totalOverRuns == 1) R.string.run else R.string.runs)
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary
             )

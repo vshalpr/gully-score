@@ -3,6 +3,8 @@ package com.example.gullyscore.data.extensions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import com.example.gullyscore.R
 import com.example.gullyscore.data.local.DeliveryEntity
 
 enum class DeliveryType {
@@ -14,28 +16,36 @@ enum class DeliveryType {
     DOT
 }
 
+@Composable
 fun DeliveryEntity?.displayText(): String {
     val delivery = this ?: return ""
 
+    val wicketStr = stringResource(R.string.wicket_short)
+    val wideSuffixStr = stringResource(R.string.wide_suffix)
+    val noBallSuffixStr = stringResource(R.string.no_ball_suffix)
+    val legByePrefixStr = stringResource(R.string.leg_bye_prefix)
+    val byePrefixStr = stringResource(R.string.bye_prefix)
+    val dotShortStr = stringResource(R.string.dot_short)
+
     return buildList {
         if (delivery.isWicket) {
-            add("W")
+            add(wicketStr)
         }
 
         if (delivery.isWide) {
-            add(if (delivery.wideRuns > 1) "${delivery.wideRuns}Wd" else "Wd")
+            add(if (delivery.wideRuns > 1) "${delivery.wideRuns}$wideSuffixStr" else wideSuffixStr)
         }
 
         if (delivery.isNoBall) {
-            add(if (delivery.batRuns > 0) "${delivery.batRuns}Nb" else "Nb")
+            add(if (delivery.batRuns > 0) "${delivery.batRuns}$noBallSuffixStr" else noBallSuffixStr)
         }
 
         if (delivery.isLegBye) {
-            add(if (delivery.legByeRuns > 0) "Lb${delivery.legByeRuns}" else "Lb")
+            add(if (delivery.legByeRuns > 0) "$legByePrefixStr${delivery.legByeRuns}" else legByePrefixStr)
         }
 
         if (delivery.isBye) {
-            add(if (delivery.byeRuns > 0) "B${delivery.byeRuns}" else "B")
+            add(if (delivery.byeRuns > 0) "$byePrefixStr${delivery.byeRuns}" else byePrefixStr)
         }
 
         if (
@@ -57,7 +67,7 @@ fun DeliveryEntity?.displayText(): String {
             !delivery.isLegBye &&
             delivery.batRuns == 0
         ) {
-            add("0")
+            add(dotShortStr)
         }
     }.joinToString(" + ")
 }

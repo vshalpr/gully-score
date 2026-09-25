@@ -73,7 +73,26 @@
     <string name="no_ball_short">NB</string>
     <string name="leg_bye_short">LB</string>
     <string name="bye_short">B</string>
+    <string name="dot_short">0</string>
+    <string name="wide_suffix">Wd</string>
+    <string name="no_ball_suffix">Nb</string>
+    <string name="leg_bye_prefix">Lb</string>
+    <string name="bye_prefix">B</string>
     <string name="undo">Undo</string>
     <string name="next_ball">Next Ball</string>
     <string name="redo">Redo</string>
+
+    <string name="run">run</string>
+    <string name="over_number">Over %1$d</string>
+    <string name="over_runs_count">(%1$d %2$s)</string>
+    <string name="toss_result_decision">%1$s won the toss and decided to %2$s</string>
+    <string name="toss_winner_result">%1$s won the toss</string>
+    <string name="date_format">dd MM yyyy, h:mm a</string>
+    <string name="default_host_team_name">Team A</string>
+    <string name="default_visitor_team_name">Team B</string>
+    <string name="error_match_not_found">Match not found</string>
+    <string name="error_failed_to_load_match_details">Failed to load match details</string>
+    <string name="error_failed_to_load_matches">Failed to load matches</string>
+    <string name="error_match_or_over_not_found">Current match or over not found</string>
+    <string name="not_available">N/A</string>
 </resources>
