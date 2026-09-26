@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -13,18 +14,24 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -41,9 +48,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,6 +76,7 @@ fun AddNewMatchFormScreen(
 ) {
     val state = viewModel.formState
     val errors = viewModel.errors
+    val focusManager = LocalFocusManager.current
 
     val tossSheetState = rememberModalBottomSheetState()
     var showTossBottomSheet by remember { mutableStateOf(false) }
@@ -94,6 +105,7 @@ fun AddNewMatchFormScreen(
     }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
             TopAppBar(
                 colors = topAppBarColors(
@@ -117,7 +129,10 @@ fun AddNewMatchFormScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+                    .background(MaterialTheme.colorScheme.surfaceContainer)
+                    .imePadding()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .navigationBarsPadding(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
@@ -129,9 +144,7 @@ fun AddNewMatchFormScreen(
                             }
                             showTossBottomSheet = true
                         },
-                        modifier = Modifier
-                            .weight(1f)
-                            .navigationBarsPadding()
+                        modifier = Modifier.weight(1f)
                     ) {
                         TossButtonContent()
                     }
@@ -143,9 +156,7 @@ fun AddNewMatchFormScreen(
                             }
                             showTossBottomSheet = true
                         },
-                        modifier = Modifier
-                            .weight(1f)
-                            .navigationBarsPadding()
+                        modifier = Modifier.weight(1f)
                     ) {
                         TossButtonContent()
                     }
@@ -158,9 +169,7 @@ fun AddNewMatchFormScreen(
                                 addMatch(state.previousWinnerName, TossDecision.BAT_FIRST)
                             }
                         },
-                        modifier = Modifier
-                            .weight(1f)
-                            .navigationBarsPadding()
+                        modifier = Modifier.weight(1f)
                     ) {
                         Icon(
                             painterResource(id = R.drawable.rounded_trophy),
@@ -181,225 +190,270 @@ fun AddNewMatchFormScreen(
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = modifier
-                .background(MaterialTheme.colorScheme.surface)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .imePadding()
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceContainer)
                 .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(8.dp)
         ) {
-            Column(
-                modifier = Modifier
-                    .padding(start = 16.dp, end = 16.dp, top = 16.dp),
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                shape = RoundedCornerShape(corner = CornerSize(16.dp)),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    modifier = Modifier.padding(16.dp)
                 ) {
-                    Icon(
-                        painterResource(id = R.drawable.rounded_groups),
-                        contentDescription = stringResource(R.string.teams_content_description),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = stringResource(R.string.teams),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Medium,
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    OutlinedTextField(
-                        value = state.hostTeamName,
-                        onValueChange = viewModel::updateHostTeamName,
-                        label = {
-                            Text(stringResource(R.string.host))
-                        },
-                        maxLines = 1,
-                        isError = errors.hostTeamName != null,
-                        supportingText = {
-                            errors.hostTeamName?.let { error ->
-                                Text(stringResource(error), color = MaterialTheme.colorScheme.error)
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .background(
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                shape = CircleShape
-                            )
-                            .height(22.dp)
-                            .width(22.dp),
-                        contentAlignment = Alignment.Center
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Icon(
+                            painterResource(id = R.drawable.rounded_groups),
+                            contentDescription = stringResource(R.string.teams_content_description),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                         Text(
-                            stringResource(R.string.versus),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            text = stringResource(R.string.teams),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontWeight = FontWeight.Medium,
-                            lineHeight = 22.sp
+                            style = MaterialTheme.typography.titleSmall
                         )
                     }
 
-                    OutlinedTextField(
-                        value = state.visitorTeamName,
-                        onValueChange = viewModel::updateVisitorTeamName,
-                        label = {
-                            Text(stringResource(R.string.visitor))
-                        },
-                        maxLines = 1,
-                        isError = errors.visitorTeamName != null,
-                        supportingText = {
-                            errors.visitorTeamName?.let { error ->
-                                Text(stringResource(error), color = MaterialTheme.colorScheme.error)
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        OutlinedTextField(
+                            value = state.hostTeamName,
+                            onValueChange = viewModel::updateHostTeamName,
+                            label = {
+                                Text(stringResource(R.string.host))
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                imeAction = ImeAction.Next
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onNext = { focusManager.moveFocus(FocusDirection.Next) }
+                            ),
+                            isError = errors.hostTeamName != null,
+                            supportingText = {
+                                errors.hostTeamName?.let { error ->
+                                    Text(stringResource(error), color = MaterialTheme.colorScheme.error)
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        Box(
+                            modifier = Modifier
+                                .background(
+                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    shape = CircleShape
+                                )
+                                .height(22.dp)
+                                .width(22.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                stringResource(R.string.versus),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Medium,
+                                lineHeight = 22.sp
+                            )
+                        }
+
+                        OutlinedTextField(
+                            value = state.visitorTeamName,
+                            onValueChange = viewModel::updateVisitorTeamName,
+                            label = {
+                                Text(stringResource(R.string.visitor))
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                imeAction = ImeAction.Next
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onNext = { focusManager.moveFocus(FocusDirection.Next) }
+                            ),
+                            isError = errors.visitorTeamName != null,
+                            supportingText = {
+                                errors.visitorTeamName?.let { error ->
+                                    Text(stringResource(error), color = MaterialTheme.colorScheme.error)
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
 
-            HorizontalDivider()
-
-            Column(
-                modifier = Modifier
-                    .padding(start = 16.dp, end = 16.dp, top = 16.dp),
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                shape = RoundedCornerShape(corner = CornerSize(16.dp)),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    modifier = Modifier.padding(16.dp)
                 ) {
-                    Icon(
-                        painterResource(id = R.drawable.rounded_timer),
-                        contentDescription = stringResource(R.string.format_and_overs_content_description),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = stringResource(R.string.format_and_overs),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Medium,
-                        style = MaterialTheme.typography.titleSmall
-                    )
-                }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painterResource(id = R.drawable.rounded_timer),
+                            contentDescription = stringResource(R.string.format_and_overs_content_description),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = stringResource(R.string.format_and_overs),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium,
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                    }
 
-                Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    OutlinedTextField(
-                        value = state.playersPerTeam,
-                        onValueChange = viewModel::updatePlayersPerTeam,
-                        label = {
-                            Text(stringResource(R.string.players_count))
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number
-                        ),
-                        maxLines = 1,
-                        isError = errors.playersPerTeam != null,
-                        supportingText = {
-                            errors.playersPerTeam?.let { error ->
-                                Text(stringResource(error), color = MaterialTheme.colorScheme.error)
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = state.playersPerTeam,
+                            onValueChange = viewModel::updatePlayersPerTeam,
+                            label = {
+                                Text(stringResource(R.string.players_count))
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number,
+                                imeAction = ImeAction.Next
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onNext = { focusManager.moveFocus(FocusDirection.Next) }
+                            ),
+                            isError = errors.playersPerTeam != null,
+                            supportingText = {
+                                errors.playersPerTeam?.let { error ->
+                                    Text(stringResource(error), color = MaterialTheme.colorScheme.error)
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
 
-                    OutlinedTextField(
-                        value = state.overs,
-                        onValueChange = viewModel::updateOversCount,
-                        label = {
-                            Text(stringResource(R.string.overs_count))
-                        },
-                        keyboardOptions = KeyboardOptions(
-                            keyboardType = KeyboardType.Number
-                        ),
-                        maxLines = 1,
-                        isError = errors.overs != null,
-                        supportingText = {
-                            errors.overs?.let { error ->
-                                Text(stringResource(error), color = MaterialTheme.colorScheme.error)
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+                        OutlinedTextField(
+                            value = state.overs,
+                            onValueChange = viewModel::updateOversCount,
+                            label = {
+                                Text(stringResource(R.string.overs_count))
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number,
+                                imeAction = ImeAction.Done
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onDone = { focusManager.clearFocus() }
+                            ),
+                            isError = errors.overs != null,
+                            supportingText = {
+                                errors.overs?.let { error ->
+                                    Text(stringResource(error), color = MaterialTheme.colorScheme.error)
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
 
-            HorizontalDivider()
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp),
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                shape = RoundedCornerShape(corner = CornerSize(16.dp)),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(start = 16.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp)
                 ) {
-                    Icon(
-                        painterResource(id = R.drawable.rounded_rule),
-                        contentDescription = stringResource(R.string.toss_content_description),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    ) {
+                        Icon(
+                            painterResource(id = R.drawable.rounded_rule),
+                            contentDescription = stringResource(R.string.toss_content_description),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = stringResource(R.string.conditions),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium,
+                            style = MaterialTheme.typography.titleSmall
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    ListItem(
+                        headlineContent = {
+                            Text(
+                                text = stringResource(R.string.allow_last_player_to_bat)
+                            )
+                        },
+                        trailingContent = {
+                            Checkbox(
+                                checked = state.allowLastPlayerToBat,
+                                onCheckedChange = null
+                            )
+                        },
+                        colors = ListItemDefaults.colors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        modifier = Modifier
+                            .toggleable(
+                                value = state.allowLastPlayerToBat,
+                                onValueChange = viewModel::setAllowLastPlayerToBat
+                            )
                     )
-                    Text(
-                        text = stringResource(R.string.conditions),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontWeight = FontWeight.Medium,
-                        style = MaterialTheme.typography.titleSmall
+
+                    ListItem(
+                        headlineContent = {
+                            Text(
+                                text = stringResource(R.string.add_extra_runs_for_wide_no_ball)
+                            )
+                        },
+                        trailingContent = {
+                            Checkbox(
+                                checked = state.extraRunsForWidesAndNoBalls,
+                                onCheckedChange = null
+                            )
+                        },
+                        colors = ListItemDefaults.colors(
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        modifier = Modifier
+                            .toggleable(
+                                value = state.extraRunsForWidesAndNoBalls,
+                                onValueChange = viewModel::setExtraRunsForWidesAndNoBalls
+                            )
                     )
                 }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            text = stringResource(R.string.allow_last_player_to_bat)
-                        )
-                    },
-                    trailingContent = {
-                        Checkbox(
-                            checked = state.allowLastPlayerToBat,
-                            onCheckedChange = null
-                        )
-                    },
-                    modifier = Modifier
-                        .toggleable(
-                            value = state.allowLastPlayerToBat,
-                            onValueChange = viewModel::setAllowLastPlayerToBat
-                        )
-                )
-
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            text = stringResource(R.string.add_extra_runs_for_wide_no_ball)
-                        )
-                    },
-                    trailingContent = {
-                        Checkbox(
-                            checked = state.extraRunsForWidesAndNoBalls,
-                            onCheckedChange = null
-                        )
-                    },
-                    modifier = Modifier
-                        .toggleable(
-                            value = state.extraRunsForWidesAndNoBalls,
-                            onValueChange = viewModel::setExtraRunsForWidesAndNoBalls
-                        )
-                )
             }
 
             if (showTossBottomSheet) {
