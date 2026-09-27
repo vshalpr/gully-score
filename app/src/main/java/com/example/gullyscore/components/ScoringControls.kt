@@ -129,7 +129,7 @@ fun ScoringControls(
                 ScoringToggle(
                     modifier = Modifier
                         .weight(0.33f)
-                        .height(116.dp),
+                        .height(84.dp),
                     onClick = { onWicketClick() },
                     text = stringResource(R.string.wicket_short),
                     selected = state.isWicket,
@@ -157,7 +157,7 @@ fun ScoringControls(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier
                         .weight(0.67f)
-                        .height(116.dp)
+                        .height(84.dp)
                 ) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -173,7 +173,7 @@ fun ScoringControls(
                                 onClick = { onExtraClick(extraType) },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(56.dp),
+                                    .height(40.dp),
                                 color = if (state.selectedExtra == extraType) {
                                     MaterialTheme.colorScheme.tertiaryContainer
                                 } else {
@@ -210,7 +210,7 @@ fun ScoringControls(
                                 onClick = { onExtraClick(extraType) },
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(56.dp),
+                                    .height(40.dp),
                                 color = if (state.selectedExtra == extraType) {
                                     MaterialTheme.colorScheme.tertiaryContainer
                                 } else {
