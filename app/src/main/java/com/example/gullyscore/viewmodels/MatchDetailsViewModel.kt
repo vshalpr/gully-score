@@ -314,7 +314,19 @@ class MatchDetailsViewModel(
                 if (activeOver != null && activeOver.overNumber > 1) {
                     val deliveriesInActiveOver =
                         deliveryRepository.getAllDeliveriesOfOver(activeOver.id) ?: emptyList()
-                    if (deliveriesInActiveOver.isEmpty()) {
+                    val battingTeamAfterUndo = getBattingTeam(updatedMatch)
+                    val ballsPlayedAfterUndo =
+                        if (battingTeamAfterUndo == updatedMatch.hostTeamName) {
+                            updatedMatch.hostBallsPlayed
+                        } else {
+                            updatedMatch.visitorBallsPlayed
+                        }
+
+                    // Keep the empty over when undo removes its first delivery. The
+                    // previous over is still complete, so the next delivery belongs
+                    // in this over even though the total legal-ball count is on a
+                    // six-ball boundary.
+                    if (deliveriesInActiveOver.isEmpty() && ballsPlayedAfterUndo % 6 != 0) {
                         overRepository.deleteOver(activeOver)
                         activeOver = overRepository.getCurrentOver(
                             updatedMatch.id,
