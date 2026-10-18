@@ -4,6 +4,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavEntry
@@ -20,6 +22,7 @@ import kotlinx.serialization.modules.polymorphic
 
 @Composable
 fun NavigationRoot(modifier: Modifier = Modifier) {
+    val matchRefreshVersions = remember { mutableStateMapOf<Long, Int>() }
     val backStack = rememberNavBackStack(
         configuration = SavedStateConfiguration {
             serializersModule = SerializersModule {
@@ -39,7 +42,7 @@ fun NavigationRoot(modifier: Modifier = Modifier) {
             rememberViewModelStoreNavEntryDecorator()
         ),
         entryProvider = { key ->
-            when(key) {
+            when (key) {
                 is Route.MatchList -> {
                     NavEntry(key) {
                         MatchListScreen(
@@ -55,35 +58,44 @@ fun NavigationRoot(modifier: Modifier = Modifier) {
                         )
                     }
                 }
+
                 is Route.MatchDetails -> {
                     NavEntry(key) {
                         MatchDetailsScreen(
                             matchId = key.matchId,
+                            refreshVersion = matchRefreshVersions[key.matchId] ?: 0,
                             onBackPress = {
                                 backStack.removeLastOrNull()
                             },
                             onRematchPress = { rematchMatchId ->
                                 backStack.add(Route.AddNewMatchForm(rematchMatchId))
+                            },
+                            onEditPress = {
+                                backStack.add(Route.AddNewMatchForm(matchId = it, isEdit = true))
                             }
                         )
                     }
                 }
+
                 is Route.AddNewMatchForm -> {
                     NavEntry(key) {
                         AddNewMatchFormScreen(
                             matchId = key.matchId,
+                            isEdit = key.isEdit,
                             onBackPress = {
                                 backStack.removeLastOrNull()
                             },
                             navigateToMatchDetails = { matchId ->
-                                backStack.removeLastOrNull()
-                                backStack.add(
-                                    Route.MatchDetails(matchId)
-                                )
+                                if (key.isEdit) {
+                                    matchRefreshVersions[matchId] =
+                                        (matchRefreshVersions[matchId] ?: 0) + 1
+                                }
+                                backStack.completeMatchForm(matchId, key.isEdit)
                             }
                         )
                     }
                 }
+
                 else -> error("Unknown NavKey: $key")
             }
         },
@@ -103,4 +115,12 @@ fun NavigationRoot(modifier: Modifier = Modifier) {
                     slideOutHorizontally(targetOffsetX = { it })
         },
     )
+}
+
+internal fun MutableList<NavKey>.completeMatchForm(matchId: Long, isEdit: Boolean) {
+    removeLastOrNull()
+    val details = Route.MatchDetails(matchId)
+    if (!isEdit || lastOrNull() != details) {
+        add(details)
+    }
 }

@@ -15,6 +15,8 @@ import com.example.gullyscore.data.local.OverEntity
 import com.example.gullyscore.data.local.Team
 import com.example.gullyscore.data.repository.MatchRepository
 import com.example.gullyscore.data.repository.OverRepository
+import com.example.gullyscore.utils.getBattingTeam
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 data class NewMatchFormState(
@@ -27,6 +29,7 @@ data class NewMatchFormState(
 
     val isRematch: Boolean = false,
     val previousWinnerName: String? = null,
+    val loadedMatchId: Long? = null,
 )
 
 data class NewMatchFormErrors(
@@ -50,6 +53,9 @@ class AddNewMatchFormViewModel(
         private set
 
     var errors by mutableStateOf(NewMatchFormErrors())
+        private set
+
+    var matchLoadError by mutableStateOf<Int?>(null)
         private set
 
     fun updateHostTeamName(value: String) {
@@ -89,34 +95,7 @@ class AddNewMatchFormViewModel(
     }
 
     fun validate(): Boolean {
-        val playerCount = formState.playersPerTeam.toIntOrNull()
-        val overs = formState.overs.toIntOrNull()
-
-        val newErrors = NewMatchFormErrors(
-            hostTeamName = if (formState.hostTeamName.isBlank()) {
-                R.string.host_team_validation_message
-            } else {
-                null
-            },
-
-            visitorTeamName = if (formState.visitorTeamName.isBlank()) {
-                R.string.visitor_team_validation_message
-            } else {
-                null
-            },
-
-            playersPerTeam = if (playerCount !in 2..99) {
-                R.string.players_count_validation_message
-            } else {
-                null
-            },
-
-            overs = if (overs !in 1..99) {
-                R.string.overs_count_validation_message
-            } else {
-                null
-            }
-        )
+        val newErrors = formState.validationErrors()
 
         errors = newErrors
 
@@ -124,19 +103,25 @@ class AddNewMatchFormViewModel(
     }
 
     fun prepareRematch(id: Long) {
+        formState = formState.copy(loadedMatchId = null)
+        matchLoadError = null
         viewModelScope.launch {
-            val match = matchRepository.getMatchById(id)
+            try {
+                val match = matchRepository.getMatchById(id)
+                if (match == null) {
+                    matchLoadError = R.string.error_match_not_found
+                    return@launch
+                }
 
-            match?.let {
-                val winner = if (it.status != MatchStatus.COMPLETED) {
+                val winner = if (match.status != MatchStatus.COMPLETED) {
                     null
-                } else if (it.winner == Team.HOST) {
-                    it.hostTeamName
+                } else if (match.winner == Team.HOST) {
+                    match.hostTeamName
                 } else {
-                    it.visitorTeamName
+                    match.visitorTeamName
                 }
                 formState = formState.copy(
-                    hostTeamName = it.hostTeamName,
+                    hostTeamName = match.hostTeamName,
                     visitorTeamName = match.visitorTeamName,
                     playersPerTeam = match.playersPerTeam.toString(),
                     overs = match.overs.toString(),
@@ -144,12 +129,17 @@ class AddNewMatchFormViewModel(
                     extraRunsForWidesAndNoBalls = match.extraRunsForWidesAndNoBalls,
 
                     isRematch = true,
-                    previousWinnerName = if (it.resultType == MatchResultType.TIE || it.resultType == MatchResultType.NO_RESULT) {
+                    loadedMatchId = id,
+                    previousWinnerName = if (match.resultType == MatchResultType.TIE || match.resultType == MatchResultType.NO_RESULT) {
                         null
                     } else {
                         winner
                     }
                 )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                matchLoadError = R.string.error_failed_to_load_match_details
             }
         }
     }
@@ -172,4 +162,95 @@ class AddNewMatchFormViewModel(
             onSuccess(matchId)
         }
     }
+
+    fun updateMatch(
+        matchId: Long,
+        onSuccess: (Long) -> Unit
+    ) {
+        if (!formState.canEditMatch(matchId) || !validate()) return
+        val state = formState
+
+        viewModelScope.launch {
+            val match = matchRepository.getMatchById(matchId) ?: return@launch
+            val editErrors = state.validationErrors(match)
+            errors = editErrors
+            if (editErrors != NewMatchFormErrors()) return@launch
+            val updatedMatch = state.applyTo(match)
+
+            matchRepository.updateMatch(updatedMatch)
+
+            onSuccess(match.id)
+        }
+    }
+}
+
+internal fun NewMatchFormState.canEditMatch(matchId: Long?) =
+    matchId != null && loadedMatchId == matchId
+
+internal fun NewMatchFormState.validationErrors(match: MatchEntity? = null): NewMatchFormErrors {
+    val sameTeamNames = hostTeamName.trim().equals(visitorTeamName.trim(), ignoreCase = true)
+    val basicErrors = NewMatchFormErrors(
+        hostTeamName = when {
+            hostTeamName.isBlank() -> R.string.host_team_validation_message
+            sameTeamNames -> R.string.team_names_must_differ
+            else -> null
+        },
+        visitorTeamName = when {
+            visitorTeamName.isBlank() -> R.string.visitor_team_validation_message
+            sameTeamNames -> R.string.team_names_must_differ
+            else -> null
+        },
+        playersPerTeam = if (playersPerTeam.toIntOrNull() !in 2..99) {
+            R.string.players_count_validation_message
+        } else null,
+        overs = if (overs.toIntOrNull() !in 1..99) R.string.overs_count_validation_message else null
+    )
+    if (match == null || basicErrors != NewMatchFormErrors()) return basicErrors
+
+    val ballsLimit = overs.toInt() * 6
+    val wicketLimit = playersPerTeam.toInt() - if (allowLastPlayerToBat) 0 else 1
+    val oldWicketLimit = match.playersPerTeam - if (match.allowLastPlayerToBat) 0 else 1
+    val hostIsBatting = getBattingTeam(match) == match.hostTeamName
+    val activeBalls = if (hostIsBatting) match.hostBallsPlayed else match.visitorBallsPlayed
+    val activeWickets = if (hostIsBatting) match.hostWickets else match.visitorWickets
+    val isLive = match.status == MatchStatus.LIVE
+
+    return basicErrors.copy(
+        overs = if (overs.toInt() != match.overs &&
+            (ballsLimit < maxOf(match.hostBallsPlayed, match.visitorBallsPlayed) ||
+                (isLive && ballsLimit <= activeBalls))
+        ) R.string.overs_below_match_progress else null,
+        playersPerTeam = if (wicketLimit != oldWicketLimit &&
+            (wicketLimit < maxOf(match.hostWickets, match.visitorWickets) ||
+                (isLive && wicketLimit <= activeWickets))
+        ) R.string.players_below_match_progress else null
+    )
+}
+
+internal fun NewMatchFormState.applyTo(match: MatchEntity): MatchEntity {
+    require(validationErrors(match) == NewMatchFormErrors())
+    val playerCount = playersPerTeam.toInt()
+    val wicketLimit = playerCount - if (allowLastPlayerToBat) 0 else 1
+    val oldWicketLimit = match.playersPerTeam - if (match.allowLastPlayerToBat) 0 else 1
+    val resultMargin = if (match.status == MatchStatus.COMPLETED &&
+        match.resultType == MatchResultType.WON_BY_WICKETS && wicketLimit != oldWicketLimit
+    ) {
+        when (match.winner) {
+            Team.HOST -> wicketLimit - match.hostWickets
+            Team.VISITOR -> wicketLimit - match.visitorWickets
+            null -> match.resultMargin
+        }
+    } else {
+        match.resultMargin
+    }
+    return match.copy(
+        hostTeamName = hostTeamName,
+        visitorTeamName = visitorTeamName,
+        playersPerTeam = playerCount,
+        overs = overs.toInt(),
+        allowLastPlayerToBat = allowLastPlayerToBat,
+        extraRunsForWidesAndNoBalls = extraRunsForWidesAndNoBalls,
+        tossWinner = if (match.tossWinner == match.hostTeamName) hostTeamName else visitorTeamName,
+        resultMargin = resultMargin
+    )
 }

@@ -1,5 +1,6 @@
 package com.example.gullyscore.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -64,12 +67,14 @@ import com.example.gullyscore.data.local.MatchEntity
 import com.example.gullyscore.data.local.TossDecision
 import com.example.gullyscore.viewmodels.AddNewMatchFormViewModel
 import com.example.gullyscore.viewmodels.AppViewModelFactory
+import com.example.gullyscore.viewmodels.canEditMatch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddNewMatchFormScreen(
     modifier: Modifier = Modifier,
     matchId: Long? = null,
+    isEdit: Boolean = false,
     viewModel: AddNewMatchFormViewModel = viewModel(factory = AppViewModelFactory.Factory),
     onBackPress: () -> Unit,
     navigateToMatchDetails: (matchId: Long) -> Unit,
@@ -77,6 +82,7 @@ fun AddNewMatchFormScreen(
     val state = viewModel.formState
     val errors = viewModel.errors
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
 
     val tossSheetState = rememberModalBottomSheetState()
     var showTossBottomSheet by remember { mutableStateOf(false) }
@@ -104,6 +110,20 @@ fun AddNewMatchFormScreen(
         }
     }
 
+    fun editMatch() {
+        if (matchId == null) {
+            Toast.makeText(context, R.string.match_not_completed, Toast.LENGTH_SHORT)
+                .show()
+            return
+        }
+
+        viewModel.updateMatch(
+            matchId = matchId
+        ) {
+            navigateToMatchDetails(matchId)
+        }
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         topBar = {
@@ -121,67 +141,89 @@ fun AddNewMatchFormScreen(
                     }
                 },
                 title = {
-                    Text(stringResource(R.string.new_match))
+                    if (isEdit) {
+                        Text(stringResource(R.string.edit_match))
+                    } else {
+                        Text(stringResource(R.string.new_match))
+                    }
                 }
             )
         },
         bottomBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceContainer)
-                    .imePadding()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-                    .navigationBarsPadding(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                if (state.isRematch && state.previousWinnerName != null) {
-                    OutlinedButton(
-                        onClick = {
-                            if (!viewModel.validate()) {
-                                return@OutlinedButton
-                            }
-                            showTossBottomSheet = true
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        TossButtonContent()
-                    }
-                } else {
-                    Button(
-                        onClick = {
-                            if (!viewModel.validate()) {
-                                return@Button
-                            }
-                            showTossBottomSheet = true
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        TossButtonContent()
-                    }
+            if (isEdit) {
+                Button(
+                    enabled = state.canEditMatch(matchId),
+                    onClick = {
+                        editMatch()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .imePadding()
+                        .padding(horizontal = 16.dp)
+                        .navigationBarsPadding(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.save)
+                    )
                 }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .imePadding()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .navigationBarsPadding(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    if (state.isRematch && state.previousWinnerName != null) {
+                        OutlinedButton(
+                            onClick = {
+                                if (!viewModel.validate()) {
+                                    return@OutlinedButton
+                                }
+                                showTossBottomSheet = true
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            TossButtonContent()
+                        }
+                    } else {
+                        Button(
+                            onClick = {
+                                if (!viewModel.validate()) {
+                                    return@Button
+                                }
+                                showTossBottomSheet = true
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            TossButtonContent()
+                        }
+                    }
 
-                if (state.isRematch && state.previousWinnerName != null) {
-                    Button(
-                        onClick = {
-                            if (viewModel.validate()) {
-                                addMatch(state.previousWinnerName, TossDecision.BAT_FIRST)
-                            }
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) {
-                        Icon(
-                            painterResource(id = R.drawable.rounded_trophy),
-                            contentDescription = stringResource(R.string.winner_bats_content_description),
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    if (state.isRematch && state.previousWinnerName != null) {
+                        Button(
+                            onClick = {
+                                if (viewModel.validate()) {
+                                    addMatch(state.previousWinnerName, TossDecision.BAT_FIRST)
+                                }
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(
+                                painterResource(id = R.drawable.rounded_trophy),
+                                contentDescription = stringResource(R.string.winner_bats_content_description),
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
 
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.winner_bats),
-                        )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.winner_bats),
+                            )
+                        }
                     }
                 }
             }
@@ -197,6 +239,18 @@ fun AddNewMatchFormScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(8.dp)
         ) {
+            if (isEdit && !state.canEditMatch(matchId)) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    val loadError = viewModel.matchLoadError
+                    if (loadError != null) {
+                        Text(stringResource(loadError), color = MaterialTheme.colorScheme.error)
+                    } else {
+                        CircularProgressIndicator()
+                    }
+                }
+                return@Column
+            }
+
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface

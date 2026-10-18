@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults.topAppBarColors
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -47,12 +48,18 @@ import com.example.gullyscore.viewmodels.MatchDetailsViewModel
 fun MatchDetailsScreen(
     modifier: Modifier = Modifier,
     matchId: Long,
+    refreshVersion: Int = 0,
     viewModel: MatchDetailsViewModel = viewModel(
         factory = MatchDetailsViewModel.provideFactory(matchId)
     ),
     onBackPress: () -> Unit,
-    onRematchPress: (Long) -> Unit = {}
+    onRematchPress: (Long) -> Unit = {},
+    onEditPress: (Long) -> Unit = {}
 ) {
+    LaunchedEffect(viewModel, refreshVersion) {
+        viewModel.refreshMatch()
+    }
+
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOverDeliveries by viewModel.currentOverDeliveries.collectAsState()
     val scoringInput by viewModel.scoringInput.collectAsState()
@@ -86,6 +93,16 @@ fun MatchDetailsScreen(
                         text = stringResource(R.string.app_name),
                         fontWeight = FontWeight.Medium
                     )
+                },
+                actions = {
+                    IconButton(
+                        onClick = { onEditPress(matchId) }
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.rounded_edit),
+                            contentDescription = stringResource(R.string.edit)
+                        )
+                    }
                 }
             )
         },

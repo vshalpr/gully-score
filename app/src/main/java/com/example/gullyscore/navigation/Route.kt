@@ -4,13 +4,16 @@ import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.Serializable
 
 @Serializable
-sealed interface Route: NavKey {
+sealed interface Route : NavKey {
     @Serializable
-    data object MatchList: Route
+    data object MatchList : Route
 
     @Serializable
-    data class MatchDetails(val matchId: Long): Route
+    data class MatchDetails(val matchId: Long) : Route
 
     @Serializable
-    data class AddNewMatchForm(val matchId: Long?): Route
+    data class AddNewMatchForm(
+        val matchId: Long?,
+        val isEdit: Boolean = false,
+    ) : Route
 }

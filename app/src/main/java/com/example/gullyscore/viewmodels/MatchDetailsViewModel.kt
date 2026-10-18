@@ -128,85 +128,87 @@ class MatchDetailsViewModel(
 
     private val scoringMutex = Mutex()
 
-    init {
-        loadMatchAndOverData()
+    fun refreshMatch() {
+        viewModelScope.launch {
+            scoringMutex.withLock {
+                loadMatchAndOverData()
+            }
+        }
     }
 
-    private fun loadMatchAndOverData() {
-        viewModelScope.launch {
-            _uiState.value = UiState.Loading
-            try {
-                val match = matchRepository.getMatchById(matchId)
-                if (match != null) {
-                    _matchDetails.value = match
-                    _uiState.value = UiState.Success(match)
+    private suspend fun loadMatchAndOverData() {
+        _uiState.value = UiState.Loading
+        try {
+            val match = matchRepository.getMatchById(matchId)
+            if (match != null) {
+                _matchDetails.value = match
+                _uiState.value = UiState.Success(match)
 
-                    // Get the current over for the active innings
-                    var currentOver = overRepository.getCurrentOver(matchId, match.currentInnings)
+                // Get the current over for the active innings
+                var currentOver = overRepository.getCurrentOver(matchId, match.currentInnings)
 
-                    if (match.status == MatchStatus.LIVE) {
-                        if (currentOver == null) {
+                if (match.status == MatchStatus.LIVE) {
+                    if (currentOver == null) {
+                        val newOver = OverEntity(
+                            matchId = match.id,
+                            innings = match.currentInnings,
+                            overNumber = 1
+                        )
+                        overRepository.insertOver(newOver)
+                        currentOver =
+                            overRepository.getCurrentOver(match.id, match.currentInnings)
+                    } else {
+                        val deliveries =
+                            deliveryRepository.getAllDeliveriesOfOver(currentOver.id)
+                                ?: emptyList()
+                        val legalDeliveriesCount =
+                            deliveries.count { !it.isWide && !it.isNoBall }
+
+                        val battingTeam = getBattingTeam(match)
+                        val ballsPlayed =
+                            if (battingTeam == match.hostTeamName) match.hostBallsPlayed else match.visitorBallsPlayed
+                        val wicketsLost =
+                            if (battingTeam == match.hostTeamName) match.hostWickets else match.visitorWickets
+                        val maxWickets =
+                            if (match.allowLastPlayerToBat) match.playersPerTeam else (match.playersPerTeam - 1)
+
+                        val targetRuns = getTarget(match)
+                        val runsScored =
+                            if (battingTeam == match.hostTeamName) match.hostRuns else match.visitorRuns
+                        val isTargetChased =
+                            match.currentInnings == Innings.SECOND && targetRuns != null && runsScored >= targetRuns
+
+                        val isInningsCompleted =
+                            wicketsLost >= maxWickets || ballsPlayed >= (match.overs * 6) || isTargetChased
+
+                        if (legalDeliveriesCount >= 6 && !isInningsCompleted) {
                             val newOver = OverEntity(
                                 matchId = match.id,
                                 innings = match.currentInnings,
-                                overNumber = 1
+                                overNumber = currentOver.overNumber + 1
                             )
                             overRepository.insertOver(newOver)
                             currentOver =
                                 overRepository.getCurrentOver(match.id, match.currentInnings)
-                        } else {
-                            val deliveries =
-                                deliveryRepository.getAllDeliveriesOfOver(currentOver.id)
-                                    ?: emptyList()
-                            val legalDeliveriesCount =
-                                deliveries.count { !it.isWide && !it.isNoBall }
-
-                            val battingTeam = getBattingTeam(match)
-                            val ballsPlayed =
-                                if (battingTeam == match.hostTeamName) match.hostBallsPlayed else match.visitorBallsPlayed
-                            val wicketsLost =
-                                if (battingTeam == match.hostTeamName) match.hostWickets else match.visitorWickets
-                            val maxWickets =
-                                if (match.allowLastPlayerToBat) match.playersPerTeam else (match.playersPerTeam - 1)
-
-                            val targetRuns = getTarget(match)
-                            val runsScored =
-                                if (battingTeam == match.hostTeamName) match.hostRuns else match.visitorRuns
-                            val isTargetChased =
-                                match.currentInnings == Innings.SECOND && targetRuns != null && runsScored >= targetRuns
-
-                            val isInningsCompleted =
-                                wicketsLost >= maxWickets || ballsPlayed >= (match.overs * 6) || isTargetChased
-
-                            if (legalDeliveriesCount >= 6 && !isInningsCompleted) {
-                                val newOver = OverEntity(
-                                    matchId = match.id,
-                                    innings = match.currentInnings,
-                                    overNumber = currentOver.overNumber + 1
-                                )
-                                overRepository.insertOver(newOver)
-                                currentOver =
-                                    overRepository.getCurrentOver(match.id, match.currentInnings)
-                            }
                         }
                     }
-
-                    _currentOver.value = currentOver
-
-                    // Get the current over's deliveries
-                    if (currentOver != null) {
-                        val deliveries = deliveryRepository.getAllDeliveriesOfOver(currentOver.id)
-                        _currentOverDeliveries.value = deliveries
-                    }
-                } else {
-                    _uiState.value =
-                        UiState.Error(context.getString(R.string.error_match_not_found))
                 }
-            } catch (e: Exception) {
-                _uiState.value = UiState.Error(
-                    e.message ?: context.getString(R.string.error_failed_to_load_match_details)
-                )
+
+                _currentOver.value = currentOver
+
+                // Get the current over's deliveries
+                if (currentOver != null) {
+                    val deliveries = deliveryRepository.getAllDeliveriesOfOver(currentOver.id)
+                    _currentOverDeliveries.value = deliveries
+                }
+            } else {
+                _uiState.value =
+                    UiState.Error(context.getString(R.string.error_match_not_found))
             }
+        } catch (e: Exception) {
+            _uiState.value = UiState.Error(
+                e.message ?: context.getString(R.string.error_failed_to_load_match_details)
+            )
         }
     }
 
